@@ -78,7 +78,10 @@ try {
   await click('#back');await waitVisible('#lists-screen');
   await page.locator('#search').fill('weekend');assert.equal(await page.locator('.list-card').count(),1);await page.locator('#search').fill('');
   await page.locator('[data-tab=settings]').click();await waitVisible('#settings-screen');
+  assert.equal(await page.locator('#settings-screen > h3').first().getAttribute('id'),'settings-updates');
+  assert.equal(await page.locator('#check-update').evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<innerHeight&&r.width>0}),true);
   await page.screenshot({path:'docs/screenshots/settings-dark.png',fullPage:true});
+  console.log('PASS update control is the first Settings section and visible without scrolling in dark mode');
   assert.equal(await page.locator('#double-tap').isChecked(),true);
   await page.locator('#double-tap').uncheck();
   const dl=page.waitForEvent('download',{timeout:10000});await click('#export-backup');const download=await dl;
@@ -103,6 +106,12 @@ try {
   await narrow.locator('#item-name').fill('Tomatoes');await narrow.locator('#add-button').click();await narrow.getByRole('button',{name:'Cross off Tomatoes'}).waitFor();
   assert.equal(await narrow.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await narrow.screenshot({path:'docs/screenshots/shopping-320.png',fullPage:true});
+  await narrow.locator('#back').click();await narrow.locator('[data-tab=settings]').click();
+  await narrow.locator('#settings-screen').waitFor();
+  assert.equal(await narrow.locator('#settings-screen > h3').first().getAttribute('id'),'settings-updates');
+  assert.equal(await narrow.locator('#check-update').evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<innerHeight&&r.width>0}),true);
+  await narrow.screenshot({path:'docs/screenshots/settings-light-320.png'});
+  console.log('PASS update control is visible without scrolling at 320px in light mode');
   await isolated.close();
   console.log('PASS fresh isolated profile, 320px layout, no shared records');
   // Simulate the visual viewport of an installed phone app with keyboard

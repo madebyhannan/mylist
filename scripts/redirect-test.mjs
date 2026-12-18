@@ -46,10 +46,10 @@ try{
   // perform an explicit service-worker update via CDP when navigation failed.
   const session=await context.newCDPSession(page);await session.send('ServiceWorker.enable');
   await session.send('ServiceWorker.updateRegistration',{scopeURL:url});
-  // Wait until the R6 canonical cached root exists, then reopen.
+  // Wait until the R7 canonical cached root exists, then reopen.
   for(let i=0;i<30;i++){try{await page.goto(url,{waitUntil:'domcontentloaded',timeout:3000});if(await page.locator('#lists-screen').isVisible())break;}catch{}await new Promise(r=>setTimeout(r,300));}
   await page.locator('#lists-screen').waitFor({timeout:15000});
-  await page.waitForFunction(()=>document.querySelector('#version-note')?.textContent.includes('R6'));
+  await page.waitForFunction(()=>document.querySelector('#version-note')?.textContent.includes('R7'));
   console.log('PASS updated from R1 on same origin');
  }
  await page.close();page=await context.newPage();await page.goto(url);await page.locator('#lists-screen').waitFor();
@@ -60,7 +60,7 @@ try{
  assert.deepEqual(cached,{redirected:false,body:true});
  await context.setOffline(true);await page.close();page=await context.newPage();await page.goto(url);await page.locator('#lists-screen').waitFor();await page.getByRole('button',{name:/^Costco,/}).click();await page.getByRole('button',{name:'Cross off Milk'}).waitFor();
  await context.setOffline(false);await page.goto(url+'login');await page.getByRole('heading',{name:'Host authentication'}).waitFor();await page.goto(url+'?code=fixture');await page.getByRole('heading',{name:'Host authentication'}).waitFor();
- console.log('PASS R6 reopen with stored Milk, offline reopen, clean cached response and auth route/query bypass');
+ console.log('PASS R7 reopen with stored Milk, offline reopen, clean cached response and auth route/query bypass');
  await context.close();
  // Ensure a fresh login redirect never installs a poisoned worker cache.
  const denied=await browser.newContext();const p=await denied.newPage();await p.goto(url);await p.locator('#lists-screen').waitFor(); // new context installs quickly; force a fresh context below

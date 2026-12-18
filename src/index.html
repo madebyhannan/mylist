@@ -72,6 +72,13 @@
       </template>
     </section>
     <section id="settings-screen" class="settings-body" aria-labelledby="settings-title" hidden>
+      <h3 id="settings-updates" class="section-label">App updates</h3>
+      <div class="settings-group" role="group" aria-labelledby="settings-updates">
+        <button id="check-update" type="button" class="settings-row">
+          <span class="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></span>
+          <span><strong>Check for updates</strong><small id="update-status" role="status" aria-live="polite">Ready to check</small></span>
+        </button>
+      </div>
       <h3 id="settings-shopping" class="section-label">Shopping</h3>
       <div class="settings-group" role="group" aria-labelledby="settings-shopping">
         <label class="settings-row settings-switch">
@@ -110,14 +117,7 @@
       <p class="settings-note">Product data from <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a>, <a href="https://world.openbeautyfacts.org/" target="_blank" rel="noopener noreferrer">Open Beauty Facts</a>, <a href="https://world.openpetfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Pet Food Facts</a> and <a href="https://world.openproductsfacts.org/" target="_blank" rel="noopener noreferrer">Open Products Facts</a> is available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">Open Database License (ODbL 1.0)</a>.</p>
       <input id="backup-file" type="file" accept=".json,application/json" hidden>
       <p id="settings-error" class="form-error" role="alert"></p>
-      <h3 id="settings-updates" class="section-label">App updates</h3>
-      <div class="settings-group" role="group" aria-labelledby="settings-updates">
-        <button id="check-update" type="button" class="settings-row">
-          <span class="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></span>
-          <span><strong>Check for updates</strong><small id="update-status" role="status" aria-live="polite">Ready to check</small></span>
-        </button>
-      </div>
-      <p class="version-note" id="version-note">MyList v1.0.5 &middot; R6</p>
+      <p class="version-note" id="version-note">MyList v1.0.6 &middot; R7</p>
     </section>
   </main>
   <nav id="tabs" aria-label="Sections" hidden>

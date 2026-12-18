@@ -2,6 +2,10 @@
 
 All dates refer to original MyList development snapshots. The public history is reconstructed from verified release archives; it does not contain another repository’s commits.
 
+## 1.0.6 (R7) — 2026-12-18
+
+- Moved App updates to the top of Settings, ahead of shopping preferences. Update behavior, storage, and remaining settings are unchanged.
+
 ## 1.0.5 (R6) — 2026-12-18
 
 - Added a Settings update check with observable status and automatic retries while visible.

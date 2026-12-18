@@ -24,7 +24,7 @@ html = html.replaceAll('./app.js', './app-' + version + '.js').replaceAll('./app
 await writeFile(resolve(out, 'index.html'), html);
 await writeFile(resolve(out, 'index-' + version + '.html'), html);
 for (const name of names.filter(n => n.endsWith('.png') || n.endsWith('.txt') || n === 'manifest.webmanifest')) await copyFile(resolve(src, name), resolve(out, name));
-await writeFile(resolve(out, 'version.txt'), 'MyList 1.0.5 R6 ' + version + '\n');
+await writeFile(resolve(out, 'version.txt'), 'MyList 1.0.6 R7 ' + version + '\n');
 await writeFile(resolve(out, '.nojekyll'), '');
 const files = (await readdir(out)).filter(n => !['.nojekyll', 'index.html', 'index-' + version + '.html', 'version.txt'].includes(n)).map(n => './' + n);
 const worker = `// Cache the verified canonical app shell, never a login or redirected response.
@@ -33,7 +33,7 @@ const ROOT = new URL('./', SCOPE).href;
 const INDEX = new URL('./index.html', SCOPE).href;
 const SHELL = new URL('./index-${version}.html', SCOPE).href;
 const VERSION = new URL('./version.txt', SCOPE).href;
-const RELEASE = 'MyList 1.0.5 R6 ${version}\\n';
+const RELEASE = 'MyList 1.0.6 R7 ${version}\\n';
 const PREFIX = 'mylist-shell-' + encodeURIComponent(self.registration.scope) + '-';
 const CACHE = PREFIX + '${version}';
 const FILES = ${JSON.stringify(files)};
@@ -93,4 +93,4 @@ self.addEventListener('fetch', event => {
 // Stable URL for R1-R5; immutable worker for newer update checks.
 await writeFile(resolve(out, 'sw.js'), worker);
 await writeFile(resolve(out, 'sw-' + version + '.js'), worker);
-console.log('MyList 1.0.5 R6 build', version, 'complete:', files.length + 1, 'precached files');
+console.log('MyList 1.0.6 R7 build', version, 'complete:', files.length + 1, 'precached files');

@@ -119,7 +119,7 @@ async function askTheDatabase(code, signal) {
   try {
     const url = 'https://world.openfoodfacts.org/api/v3/product/' + encodeURIComponent(code)
       + '?product_type=all&fields=code,product_name,product_name_en,brands,categories_tags,product_type'
-      + '&lc=en&app_name=MyList&app_version=1.0.5';
+      + '&lc=en&app_name=MyList&app_version=1.0.6';
     const response = await fetch(url, {
       signal: stop.signal, credentials: 'omit', referrerPolicy: 'no-referrer'
     });

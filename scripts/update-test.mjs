@@ -7,13 +7,9 @@ import { chromium, webkit } from 'playwright';
 const dist = resolve('dist');
 const prior = process.env.PREVIOUS_DIST || process.env.R3_DIST;
 const previous = prior && resolve(prior);
-const original = (await readFile(resolve(dist,'version.txt'),'utf8')).trim().split(' ').at(-1);
-const base = {hash:original,revision:6,version:'1.0.5'};
-const future = [
-  {hash:'aaaaaaaaaaaaaaa1',revision:7,version:'1.0.6'},
-  {hash:'aaaaaaaaaaaaaaa2',revision:8,version:'1.0.7'},
-  {hash:'aaaaaaaaaaaaaaa3',revision:9,version:'1.0.8'}
-];
+const [, version, revision, original] = (await readFile(resolve(dist,'version.txt'),'utf8')).trim().split(' ');
+const base = {hash:original,revision:Number(revision.slice(1)),version};
+const future = [1,2,3].map(i=>({hash:'aaaaaaaaaaaaaaa'+i,revision:base.revision+i,version:version.replace(/\d+$/,n=>String(Number(n)+i))}));
 let legacy=Boolean(previous), latest=base, stalePointer=false, badPointer=false, rejectShell=false, refuseRequests=false;
 const priorVersion=previous && (await readFile(resolve(previous,'version.txt'),'utf8')).trim();
 const requests=[];
@@ -32,7 +28,7 @@ const server=createServer(async(req,res)=>{
       const r=u.searchParams.has('check')&&!stalePointer?latest:base;
       data=u.searchParams.has('check')&&badPointer?'not a release':('MyList '+r.version+' R'+r.revision+' '+r.hash+'\n');
     } else if((name==='index.html'||name==='sw.js')&&previous&&name==='index.html') {
-      // CDN still has a cached previous homepage. Stable worker is R6.
+      // CDN still has a cached previous homepage. Stable worker is the current build.
       data=await readFile(resolve(previous,'index.html'));
     } else {
       const match=/-([a-f0-9]{16})\.(?:js|css|html)$/.exec(name);
@@ -42,7 +38,7 @@ const server=createServer(async(req,res)=>{
       const source=name.replace(r.hash,original);
       data=await readFile(resolve(dist,source));
       if(name.includes('index')&&name.endsWith('.html')||name.startsWith('sw')&&name.endsWith('.js'))
-        data=data.toString().replaceAll(original,r.hash).replaceAll('1.0.5',r.version).replaceAll('R6','R'+r.revision);
+        data=data.toString().replaceAll(original,r.hash).replaceAll(base.version,r.version).replaceAll('R'+base.revision,'R'+r.revision);
     }
     res.writeHead(200,{'Content-Type':types[extname(name)]||'application/octet-stream','Cache-Control':'max-age=600'});res.end(data);
   } catch {res.writeHead(404);res.end();}
@@ -76,6 +72,11 @@ try {
   await p.fill('#item-name','Milk');await p.click('#add-button');await p.getByRole('button',{name:'Cross off Milk'}).waitFor();
   if(legacy) {
     legacy=false;
+    if (Number(priorVersion.match(/ R(\d+) /)[1]) >= 6) {
+      // Verify the actual update control used on an already installed R6+ app.
+      await settings();
+      await p.click('#check-update');
+    } else {
     await p.evaluate(()=>new Promise(resolve=>{
       navigator.serviceWorker.addEventListener('controllerchange',()=>resolve(true),{once:true});
       window.dispatchEvent(new Event('pageshow'));
@@ -85,8 +86,9 @@ try {
     if (!(await p.locator('script[type=module]').getAttribute('src').catch(()=>''))?.includes(base.hash)) {
       await p.reload().catch(e=>{if(!/ERR_ABORTED|interrupted by another navigation/i.test(e.message))throw e;});
     }
+    }
     await waitBuild(base);
-    console.log('PASS legacy '+priorVersion+' → R6 with stale homepage, existing list and Milk');
+    console.log('PASS '+priorVersion+' → R'+base.revision+' with stale homepage, existing list and Milk');
   }
   // Let initial check settle. A real Settings check uses the fresh pointer.
   await p.waitForFunction(()=>document.getElementById('update-status')?.textContent.includes('up to date'));
@@ -100,19 +102,19 @@ try {
   // Delayed/wrong pointer must not downgrade the current installation.
   await settings();stalePointer=true;await p.click('#check-update');
   await p.waitForFunction(()=>document.getElementById('update-status')?.textContent.includes('catching up'));
-  assert.ok((await p.locator('#version-note').textContent()).includes('R7'));
+  assert.ok((await p.locator('#version-note').textContent()).includes('R'+future[0].revision));
   stalePointer=false;
   badPointer=true;await p.click('#check-update');await p.waitForFunction(()=>document.getElementById('update-status')?.textContent.includes('Retrying'));
-  assert.ok((await p.locator('#version-note').textContent()).includes('R7'));
+  assert.ok((await p.locator('#version-note').textContent()).includes('R'+future[0].revision));
   badPointer=false;latest=future[1];
   // Recover automatically, no second refresh needed.
   await waitBuild(latest);
-  console.log('PASS stale pointer never downgrades; malformed pointer reports failure and automatic retry installs R8');
+  console.log('PASS stale pointer never downgrades; malformed pointer reports failure and automatic retry installs R'+future[1].revision);
   await p.waitForFunction(()=>document.getElementById('update-status')?.textContent.includes('up to date'));
   // A failed install must leave the last complete shell active.
   latest=future[2];rejectShell=true;await settings();await p.click('#check-update');
   await p.waitForFunction(()=>document.getElementById('update-status')?.textContent.includes('Retrying'),null,{timeout:40000});
-  assert.ok((await p.locator('#version-note').textContent()).includes('R8'));
+  assert.ok((await p.locator('#version-note').textContent()).includes('R'+future[1].revision));
   await p.locator('[data-tab=lists]').click();await p.locator('.list-card').click();
   await p.getByRole('button',{name:'Cross off Milk'}).waitFor();
   rejectShell=false;
@@ -121,7 +123,7 @@ try {
   // installed by another tab also must not reload a busy client.
   await p.fill('#item-name','Unsaved text');latest=future[2];await wake();await pull();
   assert.equal(await p.inputValue('#item-name'),'Unsaved text');
-  assert.ok((await p.locator('#version-note').textContent()).includes('R8'));
+  assert.ok((await p.locator('#version-note').textContent()).includes('R'+future[1].revision));
   await p.fill('#item-name','');await p.click('#shopping-menu-button');await p.click('#rename-list');
   await p.fill('#rename-form input','Unsaved rename');await wake();assert.equal(await p.inputValue('#rename-form input'),'Unsaved rename');
   await p.click('#rename-form [data-close]');
