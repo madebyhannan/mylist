@@ -2,7 +2,7 @@
 
 A free, mobile-first shopping and everyday list app. Install it from your browser, use it offline, and keep your lists on your own device. No account, AI subscription, API key, or backend required.
 
-**Source version** 1.0.3 (R4) · [Open the currently deployed MyList](https://madebyhannan.github.io/mylist/)
+**Source version** 1.0.4 (R5) · [Open the currently deployed MyList](https://madebyhannan.github.io/mylist/)
 
 ## Features
 
@@ -62,11 +62,11 @@ Run `node scripts/update-test.mjs` for foreground and pull-to-refresh upgrades. 
 
 ## Updates
 
-When you return to MyList or pull down to refresh, R4 checks for a new service worker. A verified build can reload when the app is idle. Finish editing or scanning and refresh again if an update was deferred. The initial transition from R3 may require reopening the app while online.
+When you return to MyList or pull down to refresh, MyList checks for a new service worker. A verified build can reload when the app is idle. Finish editing or scanning and refresh again if an update was deferred. The initial transition from R3 may require reopening the app while online.
 
 ## Publish a new build
 
-The `main` branch contains the editable app, tests and documentation. GitHub Pages serves the static output at `/mylist/` from the root of the separate `gh-pages` branch. Rebuild with `npm ci && npm test && npm run build`; after the browser checks pass, commit only the contents of `dist/` to `gh-pages` (including `.nojekyll`). Preserve the scoped manifest, hashed assets and service worker. Do not copy user backups, credentials, or private configuration. Updating main alone does not deploy.
+The `main` branch contains the editable app, tests and documentation. GitHub Pages serves the static output at `/mylist/` from the root of the separate `gh-pages` branch. Rebuild with `npm ci && npm test && npm run build`; after the browser checks pass, commit only the contents of `dist/` to `gh-pages` (including `.nojekyll`). Preserve the scoped manifest, hashed assets and service worker. Do not copy user backups, credentials, or private configuration. Updating main alone does not deploy. Publish every completed, tested revision to both branches and verify the live version and assets before asking users to refresh their installed app. Do not publish intermediate experiments or untested changes.
 
 ## Known limitations
 

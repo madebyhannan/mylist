@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { looksLikeBarcode, lookUpBarcode, readableName } from '../src/products.js';
+import { looksLikeBarcode, lookUpBarcode, readableName, catalogSource } from '../src/products.js';
 
 test('only real barcode lengths are worth looking up', () => {
   assert.ok(looksLikeBarcode('0048001267153'));
@@ -48,7 +48,7 @@ test('an unknown barcode comes back as nothing, so you get asked', async () => {
 test('a database answer is used when nothing of yours matches', async () => {
   const found = await lookUpBarcode('0048001267153', [{ id: '50184453', name: 'Something else' }],
     async () => ({ product_name: 'Marinara Sauce', brands: 'Carbone' }));
-  assert.deepEqual(found, { name: 'Carbone Marinara Sauce', aisle: '' });
+  assert.deepEqual(found, { name: 'Carbone Marinara Sauce', aisle: '', source: catalogSource('food') });
 });
 
 test('a packet arrives with the aisle its own database files it under', async () => {
@@ -57,7 +57,7 @@ test('a packet arrives with the aisle its own database files it under', async ()
     brands: 'Carbone',
     categories_tags: ['en:groceries', 'en:sauces', 'en:tomato-sauces']
   }));
-  assert.deepEqual(found, { name: 'Carbone Marinara Sauce', aisle: 'Pantry' });
+  assert.deepEqual(found, { name: 'Carbone Marinara Sauce', aisle: 'Pantry', source: catalogSource('food') });
 });
 
 test('a name you gave a barcode yourself brings no aisle with it', async () => {
@@ -100,4 +100,14 @@ test('HTTP errors, missing items, malformed catalog data and cancellation are di
   const pending = lookUpBarcode(code, [], undefined, user.signal);
   user.abort();
   await assert.rejects(pending, {name:'AbortError'});
+});
+
+
+test('catalog credit identifies the correct partner and never uses unsanitized external links', async () => {
+  for (const [type, name] of [['food','Open Food Facts'],['beauty','Open Beauty Facts'],['petfood','Open Pet Food Facts'],['product','Open Products Facts']]) {
+    const found = await lookUpBarcode('0048001267153', [], async () => ({product_name:'Test item',product_type:type}));
+    assert.equal(found.source.name,name);
+    assert.equal(new URL(found.source.url).protocol,'https:');
+  }
+  assert.equal(catalogSource('__proto__').name,'Open Food Facts');
 });

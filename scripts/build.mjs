@@ -23,7 +23,7 @@ let html = await readFile(resolve(src, 'index.html'), 'utf8');
 html = html.replaceAll('./app.js', './app-' + version + '.js').replaceAll('./app.css', './app-' + version + '.css');
 await writeFile(resolve(out, 'index.html'), html);
 for (const name of names.filter(n => n.endsWith('.png') || n.endsWith('.txt') || n === 'manifest.webmanifest')) await copyFile(resolve(src, name), resolve(out, name));
-await writeFile(resolve(out, 'version.txt'), 'MyList 1.0.3 R4 ' + version + '\n');
+await writeFile(resolve(out, 'version.txt'), 'MyList 1.0.4 R5 ' + version + '\n');
 await writeFile(resolve(out, '.nojekyll'), '');
 const files = (await readdir(out)).filter(n => n !== '.nojekyll' && n !== 'index.html').map(n => './' + n);
 const worker = `// Cache the verified canonical app shell, never a login or redirected response.
@@ -83,4 +83,4 @@ self.addEventListener('fetch', event => {
 });
 `;
 await writeFile(resolve(out, 'sw.js'), worker);
-console.log('MyList 1.0.3 R4 build', version, 'complete:', files.length + 1, 'precached files');
+console.log('MyList 1.0.4 R5 build', version, 'complete:', files.length + 1, 'precached files');

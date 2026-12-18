@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { beep, greyscale, makeReader, readGrey } from '../src/scanner.js';
+import { beep, greyscale, makeReader, readGrey, scanCrop } from '../src/scanner.js';
 import { barcodeForms, canonicalBarcode } from '../src/products.js';
 
 import { modulesFor } from './barcode-fixture.js';
@@ -95,4 +95,19 @@ test('a read makes one short tone you can hear across an aisle', () => {
 test('a phone that will not make a sound is not a problem', () => {
   assert.equal(beep(undefined), false);
   assert.equal(beep({ createOscillator() { throw new Error('no sound here'); } }), false);
+});
+
+
+test('scan crop follows the visible portrait guide for a landscape camera', () => {
+  const video = { left: 0, top: 0, width: 375, height: 812 };
+  const crop = scanCrop(1280, 720, video, { left: 45, top: 283, width: 285, height: 171 });
+  assert.ok(crop.x > 470 && crop.x < 500);
+  assert.ok(crop.width >= 300 && crop.width < 340);
+  assert.ok(crop.y < 305 && crop.y + crop.height >= 360);
+  assert.ok(crop.x < 523 && crop.x + crop.width > 757);
+});
+test('scan crop clamps to visible video and awaits valid dimensions', () => {
+  const video = {left: 0, top: 0, width: 320, height: 640};
+  assert.equal(scanCrop(0, 0, video, video), null);
+  assert.deepEqual(scanCrop(320, 640, video, video), {x:0,y:0,width:320,height:640});
 });

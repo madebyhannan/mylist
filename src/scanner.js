@@ -38,6 +38,23 @@ export function readGrey(reader, grey, width, height) {
   }
 }
 
+// Map the on-screen guide to the source pixels of an object-fit: cover
+// video. The camera can deliver a landscape image even on a portrait phone.
+// Preserve the quiet zones on either side of a code with a small margin.
+export function scanCrop(wide, tall, video, guide) {
+  if (!wide || !tall || !video.width || !video.height || !guide.width || !guide.height) return null;
+  const scale = Math.max(video.width / wide, video.height / tall);
+  const left = video.left + (video.width - wide * scale) / 2;
+  const top = video.top + (video.height - tall * scale) / 2;
+  const marginX = guide.width * .1, marginY = guide.height * .1;
+  const x = Math.max(0, Math.floor((Math.max(video.left, guide.left - marginX) - left) / scale));
+  const y = Math.max(0, Math.floor((Math.max(video.top, guide.top - marginY) - top) / scale));
+  const right = Math.min(wide, Math.ceil((Math.min(video.left + video.width, guide.left + guide.width + marginX) - left) / scale));
+  const bottom = Math.min(tall, Math.ceil((Math.min(video.top + video.height, guide.top + guide.height + marginY) - top) / scale));
+  if (right <= x || bottom <= y) return null;
+  return { x, y, width: right - x, height: bottom - y };
+}
+
 // A short tick the moment a barcode is read, so you can scan down a shelf
 // without watching the screen. The phone's own mute switch silences it, so
 // there is no setting for it in the app.
@@ -84,6 +101,8 @@ export function installScanner({ onBarcode, onName, onConfirm }) {
   const foundSheet = el('scan-found');
   const foundName = el('scan-found-name');
   const foundNote = el('scan-found-note');
+  const credit = el('scan-credit');
+  const creditLinks = el('scan-credit-links');
   const reader = makeReader();
   // In a home screen app the bar at the top of the phone is painted from the
   // page's own colour. Left alone it stays pale while the rest of the screen
@@ -162,26 +181,24 @@ export function installScanner({ onBarcode, onName, onConfirm }) {
     animationFrame = requestAnimationFrame(look);
   }
 
-  // Only the middle band of the picture is read, because that is where the
-  // window on screen is and where you will have put the barcode. It is
-  // quicker to read and it stops the shelf behind being mistaken for one.
+  // Read the actual scan window at native resolution. Downscaling a
+  // landscape camera frame to 640px erased the narrow bars of small UPCs.
   function readFrame() {
-    const wide = view.videoWidth;
-    const tall = view.videoHeight;
-    if (!wide || !tall) return null;
-    const cropWide = Math.round(wide * 0.8);
-    const cropTall = Math.round(tall * 0.42);
-    const scale = Math.min(1, 640 / cropWide);
-    frame.width = Math.round(cropWide * scale);
-    frame.height = Math.round(cropTall * scale);
-    paper.drawImage(
-      view,
-      Math.round((wide - cropWide) / 2), Math.round((tall - cropTall) / 2),
-      cropWide, cropTall,
-      0, 0, frame.width, frame.height
-    );
-    const picture = paper.getImageData(0, 0, frame.width, frame.height);
-    return readGrey(reader, greyscale(picture), frame.width, frame.height);
+    if (view.readyState < 2) return null;
+    const crop = scanCrop(view.videoWidth, view.videoHeight,
+      view.getBoundingClientRect(), el('scan-window').getBoundingClientRect());
+    if (!crop) return null;
+    if (frame.width !== crop.width) frame.width = crop.width;
+    if (frame.height !== crop.height) frame.height = crop.height;
+    try {
+      paper.drawImage(view, crop.x, crop.y, crop.width, crop.height,
+        0, 0, crop.width, crop.height);
+      const picture = paper.getImageData(0, 0, crop.width, crop.height);
+      return readGrey(reader, greyscale(picture), crop.width, crop.height);
+    } catch {
+      // A frame can disappear during camera startup or orientation changes.
+      return null;
+    }
   }
 
   async function look(now) {
@@ -211,16 +228,31 @@ export function installScanner({ onBarcode, onName, onConfirm }) {
       askForName(code, answer.note);
       return;
     }
-    offerIt(code, answer.name, answer.note, answer.aisle);
+    offerIt(code, answer.name, answer.note, answer.aisle, answer.source);
   }
 
   // Nothing goes on the list until you have seen the name and said yes. The
   // names on a packet are written by the maker, and some of them are a mess.
-  function offerIt(code, name, note, aisle) {
+  function offerIt(code, name, note, aisle, source) {
     offering = { code, name, aisle };
     stopCamera();
     foundName.textContent = name;
     foundNote.textContent = note || '';
+    credit.open = false;
+    credit.hidden = !source;
+    creditLinks.replaceChildren();
+    if (source) {
+      const link = (label, href) => {
+        const a = document.createElement('a');
+        a.textContent = label;
+        a.href = href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        return a;
+      };
+      creditLinks.replaceChildren('Product data from ', link(source.name, source.url),
+        ' · ', link('Open Database License', 'https://opendatacommons.org/licenses/odbl/1-0/'));
+    }
     foundSheet.hidden = false;
     screen.classList.add('is-asking');
     tell('');

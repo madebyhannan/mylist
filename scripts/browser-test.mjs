@@ -1,5 +1,6 @@
 import { testShopping } from './shopping-test.mjs';
 import { testScanner } from './scan-test.mjs';
+import { testScanWindow } from './scan-window-test.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium, webkit } = createRequire(import.meta.url)('playwright');
@@ -195,6 +196,7 @@ try {
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   console.log('PASS no JavaScript errors and zero external network requests');
   await context.close();
+  await testScanWindow(browser, url);
   if (!process.env.WEBKIT) await testScanner(browser, url);
   await testShopping(browser,url);
 } finally {await browser?.close();await new Promise(r=>server.close(r));}

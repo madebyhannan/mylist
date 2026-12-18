@@ -2,6 +2,12 @@
 
 All dates refer to original MyList development snapshots. The public history is reconstructed from verified release archives; it does not contain another repository’s commits.
 
+## 1.0.4 (R5) — 2026-12-18
+
+- Restored the clean product confirmation note. The information disclosure links the actual catalog and database license; complete credits remain in Settings.
+- Corrected scanner crop geometry for portrait previews of landscape camera frames. Preserves original barcode pixel resolution and quiet zones.
+- Added simulated camera regression coverage in WebKit and Chromium. Physical iPhone verification pending.
+
 ## 1.0.3 (R4) — 2026-12-18
 
 - Release hardening: stop camera tracks on close and backgrounding, including delayed camera access after a scan is dismissed.

@@ -5,7 +5,8 @@ import { resolve, extname } from 'node:path';
 import { chromium, webkit } from 'playwright';
 
 const dist = resolve('dist');
-const previous = process.env.R3_DIST && resolve(process.env.R3_DIST);
+const prior = process.env.PREVIOUS_DIST || process.env.R3_DIST;
+const previous = prior && resolve(prior);
 const original = (await readFile(resolve(dist,'version.txt'),'utf8')).trim().split(' ').at(-1);
 let old = Boolean(previous), revision = original;
 const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json','.txt':'text/plain'};
@@ -54,7 +55,7 @@ try {
       window.dispatchEvent(new Event('pageshow'));
     }));
     await p.reload();await waitBuild(original);
-    console.log('PASS R3 worker replaced, R4 reopen with existing list and Milk');
+    console.log('PASS previous worker replaced, current build reopens with existing list and Milk');
   }
   revision='aaaaaaaaaaaaaaa1';
   await wake(); await waitBuild(revision);

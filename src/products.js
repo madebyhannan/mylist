@@ -82,6 +82,15 @@ export function aisleFromProduct(product) {
   return '';
 }
 
+// Keep the confirmation sheet concise while crediting the actual catalog.
+const catalogs = new Map([
+  ['food', { name: 'Open Food Facts', url: 'https://world.openfoodfacts.org/' }],
+  ['beauty', { name: 'Open Beauty Facts', url: 'https://world.openbeautyfacts.org/' }],
+  ['petfood', { name: 'Open Pet Food Facts', url: 'https://world.openpetfoodfacts.org/' }],
+  ['product', { name: 'Open Products Facts', url: 'https://world.openproductsfacts.org/' }]
+]);
+export const catalogSource = type => catalogs.get(type) || catalogs.get('food');
+
 // Yours first, always. If you have named this barcode once, that name beats
 // anything a database thinks, because you were holding the thing.
 export async function lookUpBarcode(code, remembered, fetchJson = askTheDatabase, signal) {
@@ -92,7 +101,7 @@ export async function lookUpBarcode(code, remembered, fetchJson = askTheDatabase
   for (const form of forms) {
     const product = await fetchJson(form, signal);
     const name = readableName(product);
-    if (name) return { name, aisle: aisleFromProduct(product) };
+    if (name) return { name, aisle: aisleFromProduct(product), source: catalogSource(product.product_type) };
   }
   return null;
 }
@@ -110,7 +119,7 @@ async function askTheDatabase(code, signal) {
   try {
     const url = 'https://world.openfoodfacts.org/api/v3/product/' + encodeURIComponent(code)
       + '?product_type=all&fields=code,product_name,product_name_en,brands,categories_tags,product_type'
-      + '&lc=en&app_name=MyList&app_version=1.0.3';
+      + '&lc=en&app_name=MyList&app_version=1.0.4';
     const response = await fetch(url, {
       signal: stop.signal, credentials: 'omit', referrerPolicy: 'no-referrer'
     });
@@ -124,7 +133,7 @@ async function askTheDatabase(code, signal) {
     }
     const name = [item.product_name_en, item.product_name].find(v => typeof v === 'string' && v.trim());
     return { product_name: name, brands: typeof item.brands === 'string' ? item.brands : '',
-      categories_tags: item.categories_tags };
+      categories_tags: item.categories_tags, product_type: item.product_type };
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', cancel);

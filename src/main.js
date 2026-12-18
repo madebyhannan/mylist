@@ -1204,7 +1204,8 @@ const scanner = installScanner({
     return {
       name: found.name,
       aisle: found.aisle,
-      note: found.mine ? 'You named this one yourself.' : 'From Open Food Facts and partner databases (ODbL).'
+      note: found.mine ? 'You named this one yourself.' : '',
+      source: found.source
     };
   },
   onConfirm: (name, aisle) => addItem(name, { scanned: true, aisle }),

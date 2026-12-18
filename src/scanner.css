@@ -65,6 +65,13 @@ html.scanning, html.scanning body { background: #0B0F14; }
 .scan-sheet h2 { margin: 0; color: var(--ink); font-size: 1.55rem; font-weight: 740; letter-spacing: -.025em; }
 #scan-ask-note, #scan-found-note { margin: .4rem 0 0; color: var(--quiet); font-size: .9rem; line-height: 1.45; }
 #scan-ask-note:empty, #scan-found-note:empty { display: none; }
+#scan-credit { margin: .4rem 0 0; color: var(--quiet); font-size: .9rem; line-height: 1.45; }
+#scan-credit summary { display: flex; gap: .4em; align-items: center; min-height: 24px; list-style: none; cursor: pointer; }
+#scan-credit summary::-webkit-details-marker { display: none; }
+#scan-credit summary:focus-visible { outline: 2px solid var(--action); outline-offset: 3px; border-radius: 4px; }
+.scan-credit-info { flex: none; font-size: .85em; }
+#scan-credit-links { margin: .45rem 0 0; font-size: .85em; }
+#scan-credit-links a { color: inherit; text-decoration: underline; text-underline-offset: .15em; }
 /* The heading already asks the question, so the field needs no label on
    top of it. The name is still there for anyone listening. */
 #scan-name input { margin-top: .9rem; font-size: 1rem; font-weight: 400; }

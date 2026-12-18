@@ -39,6 +39,7 @@
 .settings-row:active .settings-icon { transform: scale(.9); }
 .settings-icon svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
 .settings-note { margin: .65rem 2px 0; color: var(--quiet); font-size: .86rem; }
+.settings-note a { color: inherit; text-decoration: underline; text-underline-offset: .15em; }
 /* Which version the phone is running. Quiet, centred, and last, so it is
    there when something looks wrong and invisible the rest of the time. */
 .version-note {
