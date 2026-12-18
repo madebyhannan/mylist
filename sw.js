@@ -3,8 +3,8 @@ const SCOPE = new URL(self.registration.scope);
 const ROOT = new URL('./', SCOPE).href;
 const INDEX = new URL('./index.html', SCOPE).href;
 const PREFIX = 'mylist-shell-' + encodeURIComponent(self.registration.scope) + '-';
-const CACHE = PREFIX + 'aff1709944220c93';
-const FILES = ["./app-aff1709944220c93.css","./app-aff1709944220c93.js","./apple-touch-icon.png","./icon-192.png","./icon-512.png","./icon-maskable.png","./manifest.webmanifest","./third-party-notices.txt","./version.txt"];
+const CACHE = PREFIX + '96643bd0ec70696b';
+const FILES = ["./app-96643bd0ec70696b.css","./app-96643bd0ec70696b.js","./apple-touch-icon.png","./icon-192.png","./icon-512.png","./icon-maskable.png","./manifest.webmanifest","./third-party-notices.txt","./version.txt"];
 function cleanResponse(response, body) {
   const headers = new Headers(response.headers);
   // Fetch supplies decoded bytes. Remove transfer metadata and the redirect flag
@@ -18,7 +18,7 @@ async function installShell() {
     const response = await fetch(ROOT, {cache:'reload', credentials:'same-origin'});
     if (!response.ok || ![ROOT, INDEX].includes(response.url) || !response.headers.get('content-type')?.includes('text/html')) throw new Error('App shell unavailable');
     const html = await response.text();
-    if (!html.includes('<title>MyList</title>') || !html.includes('app-aff1709944220c93.js')) throw new Error('Unexpected app shell');
+    if (!html.includes('<title>MyList</title>') || !html.includes('app-96643bd0ec70696b.js')) throw new Error('Unexpected app shell');
     await cache.put(ROOT, cleanResponse(response, html));
     for (const file of FILES) {
       const target = new URL(file,SCOPE).href;

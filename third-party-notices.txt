@@ -1,4 +1,7 @@
 MyList — third-party notices
+Product names and categories from Open Food Facts and its partner projects.
+https://world.openfoodfacts.org/data (Open Database License 1.0)
+https://opendatacommons.org/licenses/odbl/1-0/
 
 @zxing/library 0.21.3
                                  Apache License
