@@ -898,6 +898,13 @@ function trackKeyboard() {
   let shown = -1;
   const update = () => {
     const covered = Math.max(0, Math.round(innerHeight - view.height - view.offsetTop));
+    // A modal must fit the *visible* viewport, not the layout viewport.
+    // Keep this independent of the composer's keyboard prediction.
+    const visibleHeight = Math.round(view.height);
+    const visibleTop = Math.max(0, Math.round(view.offsetTop));
+    root.style.setProperty('--sheet-height', visibleHeight + 'px');
+    root.style.setProperty('--sheet-bottom', Math.max(0, innerHeight - visibleTop - visibleHeight) + 'px');
+    root.classList.toggle('sheet-viewport-reduced', innerHeight - visibleHeight > 90 && view.scale <= 1.05);
     if (covered !== shown) {
       shown = covered;
       place(covered);

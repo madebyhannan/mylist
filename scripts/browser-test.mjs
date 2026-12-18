@@ -97,6 +97,49 @@ try {
   await narrow.screenshot({path:'docs/screenshots/shopping-320.png',fullPage:true});
   await isolated.close();
   console.log('PASS fresh isolated profile, 320px layout, no shared records');
+  // Simulate the visual viewport of an installed phone app with keyboard
+  // open while retaining its full layout viewport. Not a native iOS test.
+  const keyboard=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  const kp=await keyboard.newPage();
+  await kp.goto(url);await kp.locator('#lists-screen').waitFor();
+  const setVisual=async (height,top=0)=>kp.evaluate(({height,top})=>{
+    Object.defineProperties(window.visualViewport,{height:{configurable:true,get:()=>height},offsetTop:{configurable:true,get:()=>top}});
+    window.visualViewport.dispatchEvent(new Event('resize'));
+  },{height,top});
+  const keyboardBounds=async (id,height,top=0)=>{
+    await setVisual(height,top);
+    await kp.waitForFunction(()=>document.documentElement.classList.contains('sheet-viewport-reduced'));
+    const result=await kp.locator(id).evaluate((sheet)=>{
+      const rect=sheet.getBoundingClientRect(), actions=sheet.querySelector('.actions').getBoundingClientRect();
+      const fields=sheet.querySelector('.form-fields');
+      return {top:rect.top,bottom:rect.bottom,actionsTop:actions.top,actionsBottom:actions.bottom,scrollable:fields.scrollHeight>fields.clientHeight};
+    });
+    assert.ok(result.top>=top-1 && result.bottom<=top+height+1,JSON.stringify(result));
+    assert.ok(result.actionsTop>=top && result.actionsBottom<=top+height-5,JSON.stringify(result));
+    return result;
+  };
+  await kp.locator('#new-list').click();
+  await kp.locator('#list-form input[name=name]').fill('Costco');
+  assert.equal((await keyboardBounds('#list-dialog',355,44)).scrollable,true);
+  await kp.screenshot({path:'docs/screenshots/new-list-keyboard-simulated.png'});
+  await kp.locator('#list-dialog .icon-pick').nth(1).click();
+  await kp.locator('#list-form input[name=aisles]').uncheck();
+  await kp.locator('#list-form button[type=submit]').click();await kp.locator('#item-name').waitFor();
+  await setVisual(844);await kp.waitForFunction(()=>!document.documentElement.classList.contains('sheet-viewport-reduced'));
+  await kp.locator('#shopping-menu-button').click();await kp.locator('#rename-list').click();
+  await kp.locator('#rename-form input[name=name]').fill('Costco weekend');
+  await keyboardBounds('#rename-dialog',355,44);
+  await kp.locator('#rename-form button[type=submit]').click();await kp.locator('#list-title').filter({hasText:'Costco weekend'}).waitFor();
+  await setVisual(844);await kp.locator('#item-name').fill('Milk');await kp.locator('#add-button').click();
+  await kp.getByRole('button',{name:'Edit Milk',exact:true}).click();
+  await kp.emulateMedia({colorScheme:'dark'});
+  await kp.locator('#edit-form input[name=quantity]').fill('2');
+  await keyboardBounds('#edit-dialog',310,24);
+  await kp.locator('#edit-form button[type=submit]').click();await setVisual(844);
+  await kp.locator('#items').filter({hasText:'Milk'}).waitFor();
+  await kp.reload();await kp.getByRole('button',{name:/^Costco weekend,/}).click();await kp.getByRole('button',{name:'Cross off Milk'}).waitFor();
+  await keyboard.close();
+  console.log('PASS simulated mobile keyboard: new, rename and edit forms stay inside visual viewport; actions accessible, fields scroll, edits persist after reload');
   // Direct real IndexedDB contract, without mocks or the app's UI guardrails.
   const contract=await browser.newContext();const cp=await contract.newPage();await cp.goto(url);await cp.locator('#lists-screen').waitFor();
   const evidence=await cp.evaluate(async()=>{

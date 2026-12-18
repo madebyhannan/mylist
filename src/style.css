@@ -12,6 +12,8 @@
   color-scheme: light;
   --page-width: 36rem;
   --keyboard: 0px;
+  --sheet-height: 100dvh;
+  --sheet-bottom: 0px;
   --gutter: clamp(16px, 5vw, 24px);
 }
 * { box-sizing: border-box; }
@@ -348,6 +350,27 @@ dialog input, dialog select { font-size: 1rem; font-weight: 400; }
   }
   /* It glides up from the edge it belongs to, the way a sheet should. */
   dialog:not(#settings-dialog)[open] { animation: reveal-sheet 360ms cubic-bezier(.17,.84,.3,1); }
+}
+/* Work within the visible screen when a phone's keyboard covers its layout
+   viewport. Only the fields scroll; the form's actions stay within reach. */
+@media (max-width: 42rem) {
+  .sheet-viewport-reduced dialog.form-sheet:not(#settings-dialog)[open] {
+    inset: auto 0 var(--sheet-bottom);
+    margin: 0 auto;
+    max-height: calc(var(--sheet-height) - 12px);
+    padding-bottom: 12px; animation: none;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .sheet-viewport-reduced .form-sheet form {
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .sheet-viewport-reduced .form-sheet .form-fields {
+    min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    scroll-padding-block: 8px; padding: 3px;
+  }
+  .sheet-viewport-reduced .form-sheet .actions {
+    flex: none; margin-top: .5rem;
+  }
 }
 @keyframes reveal-sheet { from { transform: translateY(100%); } }
 dialog[open]::backdrop { animation: backdrop-in 360ms ease; }

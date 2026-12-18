@@ -108,7 +108,7 @@
       <p class="settings-note">Lists stay on this device. Export a backup before clearing browser data or switching phones. No accounts or automatic sharing.</p>
       <input id="backup-file" type="file" accept=".json,application/json" hidden>
       <p id="settings-error" class="form-error" role="alert"></p>
-      <p class="version-note" id="version-note">MyList v1.0.1 &middot; R2</p>
+      <p class="version-note" id="version-note">MyList v1.0.2 &middot; R3</p>
     </section>
   </main>
   <nav id="tabs" aria-label="Sections" hidden>
@@ -215,8 +215,9 @@
       <button class="quiet" type="button" data-close>Not now</button>
     </div>
   </dialog>
-  <dialog id="list-dialog" tabindex="-1" aria-labelledby="new-list-title">
+  <dialog id="list-dialog" class="form-sheet" tabindex="-1" aria-labelledby="new-list-title">
     <form id="list-form">
+      <div class="form-fields">
       <h2 id="new-list-title">New list</h2>
       <label>Store<input name="name" required maxlength="80" autocomplete="off" placeholder="Grocery store"></label>
       <fieldset id="icon-choice">
@@ -227,22 +228,26 @@
         <span><strong>Group items by aisle</strong><small>Produce together, dairy together</small></span>
         <input type="checkbox" role="switch" name="aisles" checked>
       </label>
+      </div>
       <div class="actions"><button class="quiet" type="button" data-close>Cancel</button><button class="primary" type="submit">Create list</button></div>
     </form>
   </dialog>
-  <dialog id="rename-dialog" tabindex="-1" aria-labelledby="rename-title">
+  <dialog id="rename-dialog" class="form-sheet" tabindex="-1" aria-labelledby="rename-title">
     <form id="rename-form">
+      <div class="form-fields">
       <h2 id="rename-title">Rename list</h2>
       <label>Store<input name="name" required maxlength="80" autocomplete="off"></label>
       <fieldset id="rename-icon-choice">
         <legend>Icon</legend>
         <div class="icon-grid"></div>
       </fieldset>
+      </div>
       <div class="actions"><button class="quiet" type="button" data-close>Cancel</button><button class="primary" type="submit">Save</button></div>
     </form>
   </dialog>
-  <dialog id="edit-dialog" tabindex="-1" aria-labelledby="edit-item-title">
+  <dialog id="edit-dialog" class="form-sheet" tabindex="-1" aria-labelledby="edit-item-title">
     <form id="edit-form">
+      <div class="form-fields">
       <h2 id="edit-item-title">Edit item</h2>
       <label>Item name<input name="name" required maxlength="120" autocomplete="off"></label>
       <div class="field-row">
@@ -252,6 +257,7 @@
       <div class="field-row">
         <label>Quantity<input name="quantity" maxlength="20" inputmode="decimal" autocomplete="off" placeholder="2"></label>
         <label>Package size<input name="packageSize" maxlength="40" autocomplete="off" placeholder="1 gallon"></label>
+      </div>
       </div>
       <div class="actions"><button class="quiet" type="button" data-close>Cancel</button><button class="primary" type="submit">Save</button></div>
     </form>
