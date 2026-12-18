@@ -1,38 +1,10 @@
-import { mkdir, readFile, writeFile, readdir, copyFile, rm } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
-import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import esbuild from 'esbuild';
-
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const src = resolve(root, 'src'), out = resolve(root, 'dist');
-const names = (await readdir(src)).sort();
-const hash = createHash('sha256');
-for (const name of names) hash.update(name).update(await readFile(resolve(src, name)));
-hash.update(await readFile(fileURLToPath(import.meta.url)));
-hash.update(await readFile(resolve(root, 'package-lock.json')));
-const version = hash.digest('hex').slice(0, 16);
-await rm(out, { recursive: true, force: true });
-await mkdir(out, { recursive: true });
-await esbuild.build({
-  entryPoints: [resolve(src, 'main.js')],
-  bundle: true, minify: true, outdir: out, entryNames: 'app-' + version,
-  target: ['safari16', 'chrome108'], legalComments: 'eof', logLevel: 'info'
-});
-let html = await readFile(resolve(src, 'index.html'), 'utf8');
-html = html.replaceAll('./app.js', './app-' + version + '.js').replaceAll('./app.css', './app-' + version + '.css');
-await writeFile(resolve(out, 'index.html'), html);
-for (const name of names.filter(n => n.endsWith('.png') || n.endsWith('.txt') || n === 'manifest.webmanifest')) await copyFile(resolve(src, name), resolve(out, name));
-await writeFile(resolve(out, 'version.txt'), 'MyList 1.0.2 R3 ' + version + '\n');
-await writeFile(resolve(out, '.nojekyll'), '');
-const files = (await readdir(out)).filter(n => n !== '.nojekyll' && n !== 'index.html').map(n => './' + n);
-const worker = `// Cache the verified canonical app shell, never a login or redirected response.
+// Cache the verified canonical app shell, never a login or redirected response.
 const SCOPE = new URL(self.registration.scope);
 const ROOT = new URL('./', SCOPE).href;
 const INDEX = new URL('./index.html', SCOPE).href;
 const PREFIX = 'mylist-shell-' + encodeURIComponent(self.registration.scope) + '-';
-const CACHE = PREFIX + '${version}';
-const FILES = ${JSON.stringify(files)};
+const CACHE = PREFIX + 'aff1709944220c93';
+const FILES = ["./app-aff1709944220c93.css","./app-aff1709944220c93.js","./apple-touch-icon.png","./icon-192.png","./icon-512.png","./icon-maskable.png","./manifest.webmanifest","./third-party-notices.txt","./version.txt"];
 function cleanResponse(response, body) {
   const headers = new Headers(response.headers);
   // Fetch supplies decoded bytes. Remove transfer metadata and the redirect flag
@@ -46,7 +18,7 @@ async function installShell() {
     const response = await fetch(ROOT, {cache:'reload', credentials:'same-origin'});
     if (!response.ok || ![ROOT, INDEX].includes(response.url) || !response.headers.get('content-type')?.includes('text/html')) throw new Error('App shell unavailable');
     const html = await response.text();
-    if (!html.includes('<title>MyList</title>') || !html.includes('app-${version}.js')) throw new Error('Unexpected app shell');
+    if (!html.includes('<title>MyList</title>') || !html.includes('app-aff1709944220c93.js')) throw new Error('Unexpected app shell');
     await cache.put(ROOT, cleanResponse(response, html));
     for (const file of FILES) {
       const target = new URL(file,SCOPE).href;
@@ -81,6 +53,3 @@ self.addEventListener('fetch', event => {
   if (!FILES.some(file => new URL(file, SCOPE).href === url.href)) return;
   event.respondWith(caches.open(CACHE).then(cache => cache.match(event.request)).then(hit => hit || fetch(event.request)));
 });
-`;
-await writeFile(resolve(out, 'sw.js'), worker);
-console.log('MyList 1.0.2 R3 build', version, 'complete:', files.length + 1, 'precached files');
