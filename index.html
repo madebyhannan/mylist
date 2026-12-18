@@ -10,9 +10,9 @@
   <title>MyList</title>
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="icon" href="./apple-touch-icon.png">
-  <link rel="stylesheet" href="./app-96643bd0ec70696b.css">
+  <link rel="stylesheet" href="./app-e1db072251230ef3.css">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="modulepreload" href="./app-96643bd0ec70696b.js">
+  <link rel="modulepreload" href="./app-e1db072251230ef3.js">
 </head>
 <body>
   <header>
@@ -106,10 +106,11 @@
         </button>
       </div>
       <p class="settings-note">Lists stay on this device. Export a backup before clearing browser data or switching phones. No accounts or automatic sharing.</p>
-      <p class="settings-note">Unknown barcodes are checked online with Open Food Facts and its partner databases. Camera images stay on this device.</p>
+      <p class="settings-note">Unknown barcodes are checked online. Camera images stay on this device.</p>
+      <p class="settings-note">Product data from <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a>, <a href="https://world.openbeautyfacts.org/" target="_blank" rel="noopener noreferrer">Open Beauty Facts</a>, <a href="https://world.openpetfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Pet Food Facts</a> and <a href="https://world.openproductsfacts.org/" target="_blank" rel="noopener noreferrer">Open Products Facts</a> is available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">Open Database License (ODbL 1.0)</a>.</p>
       <input id="backup-file" type="file" accept=".json,application/json" hidden>
       <p id="settings-error" class="form-error" role="alert"></p>
-      <p class="version-note" id="version-note">MyList v1.0.3 &middot; R4</p>
+      <p class="version-note" id="version-note">MyList v1.0.4 &middot; R5</p>
     </section>
   </main>
   <nav id="tabs" aria-label="Sections" hidden>
@@ -176,6 +177,10 @@
     <div id="scan-found" class="scan-sheet" hidden>
       <h2 id="scan-found-name"></h2>
       <p id="scan-found-note"></p>
+      <details id="scan-credit" hidden>
+        <summary aria-label="That’s the name on the packet. Product data source and license."><span>That’s the name on the packet.</span><span class="scan-credit-info" aria-hidden="true">ⓘ</span></summary>
+        <p id="scan-credit-links"></p>
+      </details>
       <div class="actions">
         <button id="scan-no" class="quiet" type="button">Not this one</button>
         <button id="scan-yes" class="primary" type="button">Add</button>
@@ -274,6 +279,6 @@
     <p class="sheet-note">On Android, open in Chrome and choose Install app or Add to Home screen from the browser menu.</p>
     <div class="actions stacked"><button class="primary" type="button" data-close>Done</button></div>
   </dialog>
-  <script type="module" src="./app-96643bd0ec70696b.js"></script>
+  <script type="module" src="./app-e1db072251230ef3.js"></script>
 </body>
 </html>
