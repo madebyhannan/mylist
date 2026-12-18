@@ -1588,5 +1588,6 @@ const checkForUpdate = installUpdates(
   () => Boolean(document.querySelector('dialog[open]')) || scanner.isOpen()
     || nameInput.value.trim() !== '' || el('search').value.trim() !== ''
     || editingLists || updating.size > 0 || Boolean(lastChange),
-  () => backupMessage('Offline setup did not finish. Reload the app while connected.')
+  message => { el('update-status').textContent = message; }
 );
+el('check-update').onclick = () => checkForUpdate();

@@ -2,7 +2,7 @@
 
 A free, mobile-first shopping and everyday list app. Install it from your browser, use it offline, and keep your lists on your own device. No account, AI subscription, API key, or backend required.
 
-**Source version** 1.0.4 (R5) · [Open the currently deployed MyList](https://madebyhannan.github.io/mylist/)
+**Source version** 1.0.5 (R6) · [Open the currently deployed MyList](https://madebyhannan.github.io/mylist/)
 
 ## Features
 
@@ -12,6 +12,7 @@ A free, mobile-first shopping and everyday list app. Install it from your browse
 - Scan UPC or EAN barcodes, review product matches and remember custom names locally.
 - Automatic light/dark appearance, keyboard-aware forms and mobile-friendly layout.
 - Offline shopping after the first successful load; export and restore local backups.
+- A cache-bypassing release check, automatic retries, and **Settings → Check for updates**. The version and revision are shown at the bottom of Settings.
 
 ## Screenshots
 
@@ -58,15 +59,15 @@ npm run test:browser
 
 Alternatively set `CHROMIUM_PATH` to an installed Chromium executable. Tests use isolated synthetic data. The generated `dist/` directory is disposable and should not be edited by hand. HTTPS or localhost is required for service workers and the camera. A LAN HTTP address is not a supported installation test.
 
-Run `node scripts/update-test.mjs` for foreground and pull-to-refresh upgrades. Set `R3_DIST` to a built R3 directory to include migration. Use `WEBKIT=1` for WebKit after installing Playwright WebKit. In WebKit the test origin refuses requests during offline checks because Playwright offline emulation can block the service worker. The Chromium scanner test uses synthetic camera frames and catalog responses.
+Run `node scripts/update-test.mjs` for foreground and pull-to-refresh upgrades. Set `PREVIOUS_DIST` to a built R4 or R5 directory to include legacy migration. Use `WEBKIT=1` for WebKit after installing Playwright WebKit. In WebKit the test origin refuses requests during offline checks because Playwright offline emulation can block the service worker. The Chromium scanner test uses synthetic camera frames and catalog responses.
 
 ## Updates
 
-When you return to MyList or pull down to refresh, MyList checks for a new service worker. A verified build can reload when the app is idle. Finish editing or scanning and refresh again if an update was deferred. The initial transition from R3 may require reopening the app while online.
+Use **Settings → Check for updates**, or pull to refresh while online. The installed version is printed at the bottom of Settings. MyList checks when it returns to the foreground and periodically while visible. Updates are verified and applied only when no scanner, editor or pending change is open. It fetches a fresh release pointer and an exact build-specific worker and app shell, rather than relying on the cached homepage. An offline or interrupted update leaves the current app usable and retries later. The stable worker remains available to older installed clients. Do not uninstall or clear storage to update; the initial upgrade from an older revision can still be delayed by that client's cache. Physical iPhone acceptance of the new updater is pending.
 
 ## Publish a new build
 
-The `main` branch contains the editable app, tests and documentation. GitHub Pages serves the static output at `/mylist/` from the root of the separate `gh-pages` branch. Rebuild with `npm ci && npm test && npm run build`; after the browser checks pass, commit only the contents of `dist/` to `gh-pages` (including `.nojekyll`). Preserve the scoped manifest, hashed assets and service worker. Do not copy user backups, credentials, or private configuration. Updating main alone does not deploy. Publish every completed, tested revision to both branches and verify the live version and assets before asking users to refresh their installed app. Do not publish intermediate experiments or untested changes.
+The `main` branch contains the editable app, tests and documentation. GitHub Pages serves the static output at `/mylist/` from the root of the separate `gh-pages` branch. Rebuild with `npm ci && npm test && npm run build`; after the browser checks pass, commit only the contents of `dist/` to `gh-pages` (including `.nojekyll`). Preserve the scoped manifest and service worker. Keep at least the preceding release’s immutable hashed scripts and styles on `gh-pages` during deployment so that an older cached homepage can still start. Do not copy user backups, credentials, or private configuration. Updating main alone does not deploy. Publish every completed, tested revision to both branches and verify the live version and assets before asking users to refresh their installed app. Do not publish intermediate experiments or untested changes.
 
 ## Known limitations
 

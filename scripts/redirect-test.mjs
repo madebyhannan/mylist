@@ -13,7 +13,7 @@ const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');if(!url.pathname.startsWith('/mylist/')){res.writeHead(404);res.end();return;}
   if(url.pathname==='/mylist/index.html'){res.writeHead(302,{Location:'/mylist/'});res.end();return;}
   if(url.pathname==='/mylist/login' || url.searchParams.has('code')){res.writeHead(200,{'Content-Type':'text/html'});res.end('<html><title>Host login fixture</title><h1>Host authentication</h1></html>');return;}
-  if(rejectRoot&&url.pathname==='/mylist/'){res.writeHead(302,{Location:'/mylist/login'});res.end();return;}
+  if(rejectRoot&&(url.pathname==='/mylist/' || /^\/mylist\/index-[a-f0-9]{16}\.html$/.test(url.pathname))){res.writeHead(302,{Location:'/mylist/login'});res.end();return;}
   const path=resolve(version,'.'+url.pathname.slice('/mylist'.length));if(!(path===version||path.startsWith(version+'/')))throw new Error('outside');
   const file=(await stat(path)).isDirectory()?resolve(path,'index.html'):path;
   res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','Cache-Control':'no-cache'});res.end(await readFile(file));
@@ -46,10 +46,10 @@ try{
   // perform an explicit service-worker update via CDP when navigation failed.
   const session=await context.newCDPSession(page);await session.send('ServiceWorker.enable');
   await session.send('ServiceWorker.updateRegistration',{scopeURL:url});
-  // Wait until the R5 canonical cached root exists, then reopen.
+  // Wait until the R6 canonical cached root exists, then reopen.
   for(let i=0;i<30;i++){try{await page.goto(url,{waitUntil:'domcontentloaded',timeout:3000});if(await page.locator('#lists-screen').isVisible())break;}catch{}await new Promise(r=>setTimeout(r,300));}
   await page.locator('#lists-screen').waitFor({timeout:15000});
-  await page.waitForFunction(()=>document.querySelector('#version-note')?.textContent.includes('R5'));
+  await page.waitForFunction(()=>document.querySelector('#version-note')?.textContent.includes('R6'));
   console.log('PASS updated from R1 on same origin');
  }
  await page.close();page=await context.newPage();await page.goto(url);await page.locator('#lists-screen').waitFor();
@@ -60,7 +60,7 @@ try{
  assert.deepEqual(cached,{redirected:false,body:true});
  await context.setOffline(true);await page.close();page=await context.newPage();await page.goto(url);await page.locator('#lists-screen').waitFor();await page.getByRole('button',{name:/^Costco,/}).click();await page.getByRole('button',{name:'Cross off Milk'}).waitFor();
  await context.setOffline(false);await page.goto(url+'login');await page.getByRole('heading',{name:'Host authentication'}).waitFor();await page.goto(url+'?code=fixture');await page.getByRole('heading',{name:'Host authentication'}).waitFor();
- console.log('PASS R5 reopen with stored Milk, offline reopen, clean cached response and auth route/query bypass');
+ console.log('PASS R6 reopen with stored Milk, offline reopen, clean cached response and auth route/query bypass');
  await context.close();
  // Ensure a fresh login redirect never installs a poisoned worker cache.
  const denied=await browser.newContext();const p=await denied.newPage();await p.goto(url);await p.locator('#lists-screen').waitFor(); // new context installs quickly; force a fresh context below
