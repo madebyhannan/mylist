@@ -10,9 +10,9 @@
   <title>MyList</title>
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="icon" href="./apple-touch-icon.png">
-  <link rel="stylesheet" href="./app-c412ae011c2aba3e.css">
+  <link rel="stylesheet" href="./app-a1348f81d005adcb.css">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="modulepreload" href="./app-c412ae011c2aba3e.js">
+  <link rel="modulepreload" href="./app-a1348f81d005adcb.js">
 </head>
 <body>
   <header>
@@ -72,13 +72,6 @@
       </template>
     </section>
     <section id="settings-screen" class="settings-body" aria-labelledby="settings-title" hidden>
-      <h3 id="settings-updates" class="section-label">App updates</h3>
-      <div class="settings-group" role="group" aria-labelledby="settings-updates">
-        <button id="check-update" type="button" class="settings-row">
-          <span class="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></span>
-          <span><strong>Check for updates</strong><small id="update-status" role="status" aria-live="polite">Ready to check</small></span>
-        </button>
-      </div>
       <h3 id="settings-shopping" class="section-label">Shopping</h3>
       <div class="settings-group" role="group" aria-labelledby="settings-shopping">
         <label class="settings-row settings-switch">
@@ -96,7 +89,6 @@
           <span><strong>Tidy up aisles</strong><small>Put older items where they belong now</small></span>
         </button>
       </div>
-      <p class="settings-note">Shopping preferences apply on this device.</p>
       <h3 id="settings-data" class="section-label">On this device</h3>
       <div class="settings-group" role="group" aria-labelledby="settings-data">
         <button id="export-backup" class="settings-row" type="button">
@@ -111,13 +103,21 @@
           <span class="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h10v18H7zM10 17h4"/></svg></span>
           <span><strong>Install MyList</strong><small>Add it to your home screen</small></span>
         </button>
+        <button id="check-update" type="button" class="settings-row">
+          <span class="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></span>
+          <span><strong>Check for updates</strong><small id="update-status" role="status" aria-live="polite">Ready to check</small></span>
+        </button>
       </div>
-      <p class="settings-note">Lists stay on this device. Export a backup before clearing browser data or switching phones. No accounts or automatic sharing.</p>
-      <p class="settings-note">Unknown barcodes are checked online. Camera images stay on this device.</p>
-      <p class="settings-note">Product data from <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a>, <a href="https://world.openbeautyfacts.org/" target="_blank" rel="noopener noreferrer">Open Beauty Facts</a>, <a href="https://world.openpetfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Pet Food Facts</a> and <a href="https://world.openproductsfacts.org/" target="_blank" rel="noopener noreferrer">Open Products Facts</a> is available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">Open Database License (ODbL 1.0)</a>.</p>
+      <h3 id="settings-about" class="section-label">About</h3>
+      <div class="settings-group" role="group" aria-labelledby="settings-about">
+        <button id="privacy-help" type="button" class="settings-row" aria-haspopup="dialog">
+          <span class="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s8-3.6 8-10V5l-8-3-8 3v6c0 6.4 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <span><strong>Privacy &amp; data</strong><small>Storage, barcode lookup and licenses</small></span>
+        </button>
+      </div>
       <input id="backup-file" type="file" accept=".json,application/json" hidden>
       <p id="settings-error" class="form-error" role="alert"></p>
-      <p class="version-note" id="version-note">MyList v1.0.6 &middot; R7</p>
+      <p class="version-note" id="version-note">MyList v1.0.7 &middot; R8</p>
     </section>
   </main>
   <nav id="tabs" aria-label="Sections" hidden>
@@ -286,6 +286,13 @@
     <p class="sheet-note">On Android, open in Chrome and choose Install app or Add to Home screen from the browser menu.</p>
     <div class="actions stacked"><button class="primary" type="button" data-close>Done</button></div>
   </dialog>
-  <script type="module" src="./app-c412ae011c2aba3e.js"></script>
+  <dialog id="privacy-dialog" class="bottom-sheet" tabindex="-1" aria-labelledby="privacy-title">
+    <h2 id="privacy-title">Privacy &amp; data</h2>
+    <p class="sheet-note">Lists stay on this device. Export a backup before clearing browser data or switching phones. No accounts or automatic sharing.</p>
+    <p class="sheet-note">Unknown barcodes are checked online. Camera images stay on this device.</p>
+    <p class="sheet-note">Product data from <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a>, <a href="https://world.openbeautyfacts.org/" target="_blank" rel="noopener noreferrer">Open Beauty Facts</a>, <a href="https://world.openpetfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Pet Food Facts</a> and <a href="https://world.openproductsfacts.org/" target="_blank" rel="noopener noreferrer">Open Products Facts</a> is available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">Open Database License (ODbL 1.0)</a>.</p>
+    <div class="actions stacked"><button class="primary" type="button" data-close>Done</button></div>
+  </dialog>
+  <script type="module" src="./app-a1348f81d005adcb.js"></script>
 </body>
 </html>

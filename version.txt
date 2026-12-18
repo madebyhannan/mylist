@@ -1,1 +1,1 @@
-MyList 1.0.6 R7 c412ae011c2aba3e
+MyList 1.0.7 R8 a1348f81d005adcb

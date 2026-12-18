@@ -2,12 +2,12 @@
 const SCOPE = new URL(self.registration.scope);
 const ROOT = new URL('./', SCOPE).href;
 const INDEX = new URL('./index.html', SCOPE).href;
-const SHELL = new URL('./index-c412ae011c2aba3e.html', SCOPE).href;
+const SHELL = new URL('./index-a1348f81d005adcb.html', SCOPE).href;
 const VERSION = new URL('./version.txt', SCOPE).href;
-const RELEASE = 'MyList 1.0.6 R7 c412ae011c2aba3e\n';
+const RELEASE = 'MyList 1.0.7 R8 a1348f81d005adcb\n';
 const PREFIX = 'mylist-shell-' + encodeURIComponent(self.registration.scope) + '-';
-const CACHE = PREFIX + 'c412ae011c2aba3e';
-const FILES = ["./app-c412ae011c2aba3e.css","./app-c412ae011c2aba3e.js","./apple-touch-icon.png","./icon-192.png","./icon-512.png","./icon-maskable.png","./manifest.webmanifest","./third-party-notices.txt"];
+const CACHE = PREFIX + 'a1348f81d005adcb';
+const FILES = ["./app-a1348f81d005adcb.css","./app-a1348f81d005adcb.js","./apple-touch-icon.png","./icon-192.png","./icon-512.png","./icon-maskable.png","./manifest.webmanifest","./third-party-notices.txt"];
 function cleanResponse(response, body) {
   const headers = new Headers(response.headers);
   // Fetch supplies decoded bytes. Remove transfer metadata and the redirect flag
@@ -22,7 +22,7 @@ async function installShell() {
     const response = await fetch(SHELL, {cache:'reload', credentials:'same-origin', redirect:'error'});
     if (!response.ok || response.url !== SHELL || response.redirected || !response.headers.get('content-type')?.includes('text/html')) throw new Error('App shell unavailable');
     const html = await response.text();
-    if (!html.includes('<title>MyList</title>') || !html.includes('app-c412ae011c2aba3e.js')) throw new Error('Unexpected app shell');
+    if (!html.includes('<title>MyList</title>') || !html.includes('app-a1348f81d005adcb.js')) throw new Error('Unexpected app shell');
     await cache.put(ROOT, cleanResponse(response, html));
     // The live version file is a release pointer, not part of this shell.
     // Cache the exact worker's version so an old CDN response cannot poison it.
