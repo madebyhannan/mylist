@@ -23,16 +23,46 @@ let html = await readFile(resolve(src, 'index.html'), 'utf8');
 html = html.replaceAll('./app.js', './app-' + version + '.js').replaceAll('./app.css', './app-' + version + '.css');
 await writeFile(resolve(out, 'index.html'), html);
 for (const name of names.filter(n => n.endsWith('.png') || n.endsWith('.txt') || n === 'manifest.webmanifest')) await copyFile(resolve(src, name), resolve(out, name));
-await writeFile(resolve(out, 'version.txt'), 'MyList 1.0.0 R1 ' + version + '\n');
+await writeFile(resolve(out, 'version.txt'), 'MyList 1.0.1 R2 ' + version + '\n');
 await writeFile(resolve(out, '.nojekyll'), '');
-const files = (await readdir(out)).filter(n => n !== '.nojekyll').map(n => './' + n);
-const worker = `// One immutable precached app shell per version and installation scope.
+const files = (await readdir(out)).filter(n => n !== '.nojekyll' && n !== 'index.html').map(n => './' + n);
+const worker = `// Cache the verified canonical app shell, never a login or redirected response.
+const SCOPE = new URL(self.registration.scope);
+const ROOT = new URL('./', SCOPE).href;
+const INDEX = new URL('./index.html', SCOPE).href;
 const PREFIX = 'mylist-shell-' + encodeURIComponent(self.registration.scope) + '-';
 const CACHE = PREFIX + '${version}';
 const FILES = ${JSON.stringify(files)};
-self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(file => new Request(file, {cache:'reload'})))));
-});
+function cleanResponse(response, body) {
+  const headers = new Headers(response.headers);
+  // Fetch supplies decoded bytes. Remove transfer metadata and the redirect flag
+  // by returning a new Response, including on navigation from the offline cache.
+  for (const name of ['content-encoding','content-length','transfer-encoding','location']) headers.delete(name);
+  return new Response(body ?? response.body, {status: response.status, statusText: response.statusText, headers});
+}
+async function installShell() {
+  const cache = await caches.open(CACHE);
+  try {
+    const response = await fetch(ROOT, {cache:'reload', credentials:'same-origin'});
+    if (!response.ok || ![ROOT, INDEX].includes(response.url) || !response.headers.get('content-type')?.includes('text/html')) throw new Error('App shell unavailable');
+    const html = await response.text();
+    if (!html.includes('<title>MyList</title>') || !html.includes('app-${version}.js')) throw new Error('Unexpected app shell');
+    await cache.put(ROOT, cleanResponse(response, html));
+    for (const file of FILES) {
+      const target = new URL(file,SCOPE).href;
+      const asset = await fetch(target,{cache:'reload',credentials:'same-origin',redirect:'error'});
+      if (!asset.ok || asset.url !== target || asset.redirected || asset.headers.get('content-type')?.includes('text/html')) throw new Error('App asset unavailable');
+      await cache.put(target, asset);
+    }
+  } catch (error) {
+    await caches.delete(CACHE);
+    throw error;
+  }
+  // R1 users may be unable to open a tab at all. Activate the repaired worker
+  // immediately after the complete verified shell has been cached.
+  await self.skipWaiting();
+}
+self.addEventListener('install', event => event.waitUntil(installShell()));
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     for (const name of await caches.keys()) if (name.startsWith(PREFIX) && name !== CACHE) await caches.delete(name);
@@ -41,15 +71,16 @@ self.addEventListener('activate', event => {
 });
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
-  const scope = new URL(self.registration.scope);
-  if (event.request.method !== 'GET' || url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
+  if (event.request.method !== 'GET' || url.origin !== SCOPE.origin || !url.pathname.startsWith(SCOPE.pathname)) return;
   if (event.request.mode === 'navigate') {
-    event.respondWith(caches.open(CACHE).then(cache => cache.match('./index.html')).then(hit => hit || fetch(event.request)));
+    // Never intercept the host's authentication flow or other routes.
+    if (url.search || ![SCOPE.pathname, new URL(INDEX).pathname].includes(url.pathname)) return;
+    event.respondWith(caches.open(CACHE).then(cache => cache.match(ROOT)).then(hit => hit ? cleanResponse(hit) : fetch(event.request)));
     return;
   }
-  if (!FILES.some(file => new URL(file, scope).href === url.href)) return;
+  if (!FILES.some(file => new URL(file, SCOPE).href === url.href)) return;
   event.respondWith(caches.open(CACHE).then(cache => cache.match(event.request)).then(hit => hit || fetch(event.request)));
 });
 `;
 await writeFile(resolve(out, 'sw.js'), worker);
-console.log('MyList 1.0.0 R1 build', version, 'complete:', files.length, 'precached files');
+console.log('MyList 1.0.1 R2 build', version, 'complete:', files.length + 1, 'precached files');

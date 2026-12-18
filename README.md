@@ -1,3 +1,3 @@
 # MyList
 
-Local-only shopping list PWA. Archived MyList development snapshot R1.
+Local-only shopping list PWA. Archived MyList development snapshot R2.
