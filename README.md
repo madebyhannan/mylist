@@ -2,7 +2,7 @@
 
 A free, mobile-first shopping and everyday list app. Install it from your browser, use it offline, and keep your lists on your own device. No account, AI subscription, API key, or backend required.
 
-**Source version** 1.0.6 (R7) · [Open the currently deployed MyList](https://madebyhannan.github.io/mylist/)
+**Source version** 1.0.7 (R8) · [Open the currently deployed MyList](https://madebyhannan.github.io/mylist/)
 
 ## Features
 
@@ -12,7 +12,7 @@ A free, mobile-first shopping and everyday list app. Install it from your browse
 - Scan UPC or EAN barcodes, review product matches and remember custom names locally.
 - Automatic light/dark appearance, keyboard-aware forms and mobile-friendly layout.
 - Offline shopping after the first successful load; export and restore local backups.
-- A cache-bypassing release check, automatic retries, and **Settings → Check for updates** at the top of Settings. The version and revision are shown at the bottom of Settings.
+- A cache-bypassing release check, automatic retries, and **Settings → On this device → Check for updates**. The version and revision are shown at the bottom of Settings.
 
 ## Screenshots
 
@@ -32,6 +32,8 @@ These screenshots use synthetic test data.
 Once the service worker has cached the app, reopening and editing lists works offline. Browser and operating system support can vary.
 
 ## Privacy and data
+
+The in-app **Settings → About → Privacy & data** sheet contains the storage and backup warning, camera and barcode details, and product catalog attribution with license links.
 
 MyList is local-first. It uses IndexedDB for lists, items, history and remembered barcodes; browser storage holds preferences. It does not send list contents to a server, use analytics, or require sign-in. Barcode decoding runs on the device. When you scan an unfamiliar code online, the app sends its digits to [Open Food Facts](https://world.openfoodfacts.org/data), which may route the request to Open Beauty Facts, Open Pet Food Facts or Open Products Facts. These services receive ordinary network metadata including IP address. No camera images, list names or personal identifiers are included in the lookup. Catalog data is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). GitHub Pages processes ordinary hosting traffic under its own privacy policy.
 

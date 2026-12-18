@@ -1584,6 +1584,7 @@ el('restore-go').onclick = async () => {
   } finally { control.disabled = false; }
 };
 el('install-help').onclick = () => openSheet(el('install-dialog'));
+el('privacy-help').onclick = () => openSheet(el('privacy-dialog'));
 const checkForUpdate = installUpdates(
   () => Boolean(document.querySelector('dialog[open]')) || scanner.isOpen()
     || nameInput.value.trim() !== '' || el('search').value.trim() !== ''

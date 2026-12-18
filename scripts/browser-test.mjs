@@ -78,10 +78,23 @@ try {
   await click('#back');await waitVisible('#lists-screen');
   await page.locator('#search').fill('weekend');assert.equal(await page.locator('.list-card').count(),1);await page.locator('#search').fill('');
   await page.locator('[data-tab=settings]').click();await waitVisible('#settings-screen');
-  assert.equal(await page.locator('#settings-screen > h3').first().getAttribute('id'),'settings-updates');
-  assert.equal(await page.locator('#check-update').evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<innerHeight&&r.width>0}),true);
+  const checkSettingsLayout=async p=>{
+    assert.deepEqual(await p.locator('#settings-screen > h3').evaluateAll(els=>els.map(el=>el.id)), ['settings-shopping','settings-data','settings-about']);
+    assert.deepEqual(await p.locator('[aria-labelledby="settings-data"] > button').evaluateAll(els=>els.map(el=>el.id)), ['export-backup','import-backup','install-help','check-update']);
+    assert.equal(await p.locator('[aria-labelledby="settings-shopping"] > .settings-row').count(),3);
+    assert.equal(await p.locator('#settings-screen .settings-note').count(),0);
+    assert.equal(await p.locator('#privacy-dialog').isVisible(),false);
+    await p.click('#privacy-help');await p.locator('#privacy-dialog').waitFor();
+    assert.match(await p.locator('#privacy-dialog').innerText(),/Lists stay on this device/);
+    assert.match(await p.locator('#privacy-dialog').innerText(),/Camera images stay on this device/);
+    assert.equal(await p.locator('#privacy-dialog a').count(),5);
+    assert.equal(await p.locator('#privacy-dialog a').last().getAttribute('href'),'https://opendatacommons.org/licenses/odbl/1-0/');
+    await p.locator('#privacy-dialog [data-close]').click();await p.locator('#privacy-dialog').waitFor({state:'hidden'});
+    await p.evaluate(()=>window.scrollTo(0,0));
+  };
+  await checkSettingsLayout(page);
   await page.screenshot({path:'docs/screenshots/settings-dark.png',fullPage:true});
-  console.log('PASS update control is the first Settings section and visible without scrolling in dark mode');
+  console.log('PASS ordered Settings groups, privacy sheet content, license links and dismissal in dark mode');
   assert.equal(await page.locator('#double-tap').isChecked(),true);
   await page.locator('#double-tap').uncheck();
   const dl=page.waitForEvent('download',{timeout:10000});await click('#export-backup');const download=await dl;
@@ -108,10 +121,10 @@ try {
   await narrow.screenshot({path:'docs/screenshots/shopping-320.png',fullPage:true});
   await narrow.locator('#back').click();await narrow.locator('[data-tab=settings]').click();
   await narrow.locator('#settings-screen').waitFor();
-  assert.equal(await narrow.locator('#settings-screen > h3').first().getAttribute('id'),'settings-updates');
-  assert.equal(await narrow.locator('#check-update').evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<innerHeight&&r.width>0}),true);
+  await checkSettingsLayout(narrow);
+  assert.equal(await narrow.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await narrow.screenshot({path:'docs/screenshots/settings-light-320.png'});
-  console.log('PASS update control is visible without scrolling at 320px in light mode');
+  console.log('PASS compact Settings and privacy sheet at 320px in light mode');
   await isolated.close();
   console.log('PASS fresh isolated profile, 320px layout, no shared records');
   // Simulate the visual viewport of an installed phone app with keyboard

@@ -2,6 +2,12 @@
 
 All dates refer to original MyList development snapshots. The public history is reconstructed from verified release archives; it does not contain another repository’s commits.
 
+## 1.0.7 (R8) — 2026-12-18
+
+- Moved Check for updates into On this device, immediately below Install MyList.
+- Moved the storage, backup, camera, barcode and product license details into an accessible Privacy & data sheet; removed redundant on-device shopping preference note.
+- No changes to update logic, scanner behavior or stored lists.
+
 ## 1.0.6 (R7) — 2026-12-18
 
 - Moved App updates to the top of Settings, ahead of shopping preferences. Update behavior, storage, and remaining settings are unchanged.
