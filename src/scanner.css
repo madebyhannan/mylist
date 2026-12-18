@@ -1,0 +1,75 @@
+/* ---- Scanning a barcode ------------------------------------------------
+   The picture fills the screen and everything but the window is dimmed, so
+   there is one obvious place to put the barcode and nothing else to read. */
+
+.scan-button {
+  flex: 0 0 44px; width: 44px; height: 44px; padding: 0;
+  display: grid; place-items: center;
+  border: 0; background: transparent; color: var(--quiet);
+  transition: transform 180ms cubic-bezier(.2,.9,.3,1.25);
+}
+.scan-button:active { transform: scale(.9); }
+
+html.scanning, html.scanning body { background: #0B0F14; }
+
+#scan-screen { position: fixed; inset: 0; z-index: 70; overflow: hidden; background: #0B0F14; }
+#scan-view { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+#scan-dim { position: absolute; inset: 0; display: grid; place-items: center; }
+/* One huge shadow dims everything outside the window, so the window itself
+   stays a hole rather than a box drawn on top of the picture. */
+#scan-window {
+  width: min(76vw, 310px); aspect-ratio: 5 / 3; margin-bottom: 9vh;
+  border-radius: 20px; outline: 2px solid #FFFFFFD9; outline-offset: -1px;
+  box-shadow: 0 0 0 100vmax #0B0F14B0;
+}
+
+#scan-top {
+  position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 12px;
+  padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+           14px max(16px, env(safe-area-inset-left));
+}
+#scan-where {
+  flex: 1; min-width: 0; margin: 0; color: #FFFFFF;
+  font-weight: 620; letter-spacing: -.012em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 0 1px 10px #000000A0;
+}
+.scan-close {
+  flex: 0 0 44px; width: 44px; height: 44px; padding: 0;
+  display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: #FFFFFF26; color: #FFFFFF;
+  transition: transform 180ms cubic-bezier(.2,.9,.3,1.25);
+}
+.scan-close:active { transform: scale(.9); }
+.scan-close svg { stroke-width: 1.9; }
+
+#scan-say {
+  position: absolute; inset: auto 0 0; margin: 0;
+  padding: 20px max(20px, env(safe-area-inset-left))
+           calc(22px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-right));
+  min-height: 1.45em; text-align: center; line-height: 1.45;
+  color: #FFFFFF; text-shadow: 0 1px 10px #000000A0;
+}
+.is-asking #scan-say, .is-asking #scan-dim { display: none; }
+
+/* The same rhythm as every other sheet in the app, and it rides above the
+   keyboard the way the add bar does. */
+.scan-sheet {
+  position: fixed; inset: auto 0 var(--keyboard); z-index: 2;
+  margin: 0; background: var(--paper); color: var(--ink);
+  border-radius: 24px 24px 0 0;
+  padding: 1.15rem 1.15rem calc(1.15rem + env(safe-area-inset-bottom));
+  animation: sheet-up 280ms cubic-bezier(.16,1,.3,1);
+}
+.scan-sheet h2 { margin: 0; color: var(--ink); font-size: 1.55rem; font-weight: 740; letter-spacing: -.025em; }
+#scan-ask-note, #scan-found-note { margin: .4rem 0 0; color: var(--quiet); font-size: .9rem; line-height: 1.45; }
+#scan-ask-note:empty, #scan-found-note:empty { display: none; }
+/* The heading already asks the question, so the field needs no label on
+   top of it. The name is still there for anyone listening. */
+#scan-name input { margin-top: .9rem; font-size: 1rem; font-weight: 400; }
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-sheet { animation: none; }
+  .scan-button, .scan-close { transition: none; }
+}

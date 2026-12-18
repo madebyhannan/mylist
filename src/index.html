@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#f4f7fb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="MyList">
+  <title>MyList</title>
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="icon" href="./apple-touch-icon.png">
+  <link rel="stylesheet" href="./app.css">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="modulepreload" href="./app.js">
+</head>
+<body>
+  <header>
+    <div class="masthead lists-masthead" id="lists-header">
+      <span class="masthead-edge" aria-hidden="true"></span>
+      <h1 id="brand" tabindex="-1">Lists</h1>
+      <div class="top-pill">
+        <button id="new-list" type="button" class="pill-button" aria-label="New list">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.2v13.6M5.2 12h13.6"/></svg>
+        </button>
+        <button id="list-menu-button" type="button" class="pill-button dots" aria-label="More" aria-haspopup="true" aria-expanded="false">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.4" cy="12" r="1.55"/><circle cx="12" cy="12" r="1.55"/><circle cx="18.6" cy="12" r="1.55"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="masthead edit-masthead" id="edit-header" hidden>
+      <button id="select-all" type="button" class="pill-text">Select All</button>
+      <h1 id="edit-title" tabindex="-1">Lists</h1>
+      <button id="editing-done" type="button" class="done-tick" aria-label="Done">
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.6 4.6L19 7.7"/></svg>
+      </button>
+    </div>
+    <div class="masthead settings-masthead" id="settings-header" hidden>
+      <h1 id="settings-title" tabindex="-1">Settings</h1>
+    </div>
+    <div id="shopping-header" hidden>
+      <div class="masthead shopping-masthead">
+        <button id="back" type="button" class="quiet icon-button" aria-label="All lists">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+        </button>
+        <div class="shopping-heading">
+          <h1 id="list-title" tabindex="-1"></h1>
+          <p id="remaining"></p>
+        </div>
+        <div class="header-actions">
+        <button id="visibility" type="button" class="quiet icon-button" aria-pressed="false" aria-label="Show crossed-off items">
+          <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6Z"/><path class="eye-slash" d="M4 20 20 4"/></svg>
+        </button>
+        <button id="shopping-menu-button" type="button" class="quiet icon-button" aria-label="More" aria-haspopup="true" aria-expanded="false">
+          <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.4" cy="12" r="1.55"/><circle cx="12" cy="12" r="1.55"/><circle cx="18.6" cy="12" r="1.55"/></svg>
+        </button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <div class="pull-track"><div id="pull-refresh" role="status"><svg class="pull-arc" viewBox="0 0 26 26" aria-hidden="true"><circle class="pull-track-ring" cx="13" cy="13" r="10"/><circle class="pull-draw" cx="13" cy="13" r="10"/></svg><span class="pull-say"></span></div></div>
+  <main>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="lists-screen" hidden>
+      <div class="search-field"><span class="search-icon" aria-hidden="true"></span><input id="search" type="search" aria-label="Search lists" placeholder="Search lists"></div>
+      <div id="lists"></div>
+    </section>
+    <section id="list-screen" aria-labelledby="list-title" hidden>
+      <div id="items"></div>
+      <template id="edit-icon">
+        <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20Zm10.5-13 3 3"/></svg>
+      </template>
+    </section>
+    <section id="settings-screen" class="settings-body" aria-labelledby="settings-title" hidden>
+      <h3 id="settings-shopping" class="section-label">Shopping</h3>
+      <div class="settings-group" role="group" aria-labelledby="settings-shopping">
+        <label class="settings-row settings-switch">
+          <span class="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 11 4 4 9-9M5 19h14"/></svg></span>
+          <span><strong id="double-tap-label">Double tap</strong><small id="double-tap-description">To cross off and put back</small></span>
+          <input type="checkbox" role="switch" id="double-tap" aria-labelledby="double-tap-label" aria-describedby="double-tap-description">
+        </label>
+        <label class="settings-row settings-switch">
+          <span class="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6Z"/></svg></span>
+          <span><strong id="show-done-label">Show crossed-off items</strong><small id="show-done-description">When opening a list</small></span>
+          <input type="checkbox" role="switch" id="show-done-default" aria-labelledby="show-done-label" aria-describedby="show-done-description">
+        </label>
+        <button id="tidy-aisles" class="settings-row">
+          <span class="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6m6 0h4m-2-2v4"/></svg></span>
+          <span><strong>Tidy up aisles</strong><small>Put older items where they belong now</small></span>
+        </button>
+      </div>
+      <p class="settings-note">Shopping preferences apply on this device.</p>
+      <h3 id="settings-data" class="section-label">On this device</h3>
+      <div class="settings-group" role="group" aria-labelledby="settings-data">
+        <button id="export-backup" class="settings-row" type="button">
+          <span class="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg></span>
+          <span><strong>Export backup</strong><small>Save lists and preferences to a file</small></span>
+        </button>
+        <button id="import-backup" class="settings-row" type="button">
+          <span class="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M5 16v4h14v-4"/></svg></span>
+          <span><strong>Restore backup</strong><small>Replace data from a saved file</small></span>
+        </button>
+        <button id="install-help" class="settings-row" type="button">
+          <span class="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h10v18H7zM10 17h4"/></svg></span>
+          <span><strong>Install MyList</strong><small>Add it to your home screen</small></span>
+        </button>
+      </div>
+      <p class="settings-note">Lists stay on this device. Export a backup before clearing browser data or switching phones. No accounts or automatic sharing.</p>
+      <input id="backup-file" type="file" accept=".json,application/json" hidden>
+      <p id="settings-error" class="form-error" role="alert"></p>
+      <p class="version-note" id="version-note">MyList v1.0.0 &middot; R1</p>
+    </section>
+  </main>
+  <nav id="tabs" aria-label="Sections" hidden>
+    <button class="tab" type="button" data-tab="lists" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="4.5" width="16.8" height="5.4" rx="1.9"/><rect x="3.6" y="14.1" width="16.8" height="5.4" rx="1.9"/></svg>
+      <span>Lists</span>
+    </button>
+    <button class="tab" type="button" data-tab="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6m6 4v6"/></svg>
+      <span>Settings</span>
+    </button>
+  </nav>
+  <div id="edit-bar" hidden>
+    <span id="picked-count" role="status"></span>
+    <button id="delete-picked" type="button" class="bar-danger" disabled>Delete</button>
+  </div>
+  <div id="list-menu" class="menu-panel" role="menu" aria-labelledby="list-menu-button" hidden>
+    <button id="menu-sort" type="button" class="menu-row" role="menuitem">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.6v14.8m0 0L4 16.4m3 3 3-3M17 19.4V4.6m0 0-3 3m3-3 3 3"/></svg>
+      <span>Sort lists</span>
+    </button>
+    <button id="menu-edit" type="button" class="menu-row" role="menuitem">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20Zm10.5-13 3 3"/></svg>
+      <span>Edit lists</span>
+    </button>
+  </div>
+  <div id="shopping-menu" class="menu-panel shopping-menu" role="menu" aria-labelledby="shopping-menu-button" hidden>
+    <button id="rename-list" type="button" class="menu-row" role="menuitem">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20Zm10.5-13 3 3"/></svg>
+      <span>Rename list</span>
+    </button>
+    <button id="menu-clear-done" type="button" class="menu-row" role="menuitem">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9.5 7V5.3h5V7m-8 0 .9 12.1h8.2L16.5 7"/></svg>
+      <span>Clear crossed off</span>
+      <small id="clear-done-count"></small>
+    </button>
+  </div>
+  <div class="dock">
+    <div class="dock-inner">
+      <div id="undo-bar" hidden><span id="undo-message" role="status"></span><button id="undo" class="quiet">Undo</button></div>
+      <div id="item-composer" hidden>
+        <p id="add-note" role="status" aria-live="polite" hidden></p>
+        <ul id="suggestions" aria-label="Item suggestions" hidden></ul>
+        <form id="add-item">
+          <input id="item-name" maxlength="120" aria-label="Item name" placeholder="Add an item" autocomplete="off" enterkeyhint="go" required>
+          <button id="scan" class="scan-button" type="button" aria-label="Scan a barcode">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 8.2V5.6a2.4 2.4 0 0 1 2.4-2.4h2.6M15.8 3.2h2.6a2.4 2.4 0 0 1 2.4 2.4v2.6M20.8 15.8v2.6a2.4 2.4 0 0 1-2.4 2.4h-2.6M8.2 20.8H5.6a2.4 2.4 0 0 1-2.4-2.4v-2.6"/><path d="M7.4 8.8v6.4M10.5 8.8v6.4M13.5 8.8v6.4M16.6 8.8v6.4"/></svg>
+          </button>
+          <button id="add-button" class="primary icon-button" type="submit" aria-label="Add item to list"><span class="plus" aria-hidden="true"></span></button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <section id="scan-screen" aria-label="Scan a barcode" hidden>
+    <video id="scan-view" playsinline muted autoplay></video>
+    <div id="scan-dim" aria-hidden="true"><div id="scan-window"></div></div>
+    <div id="scan-top">
+      <p id="scan-where"></p>
+      <button id="scan-close" type="button" class="scan-close" aria-label="Stop scanning">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.4 6.4 11.2 11.2M17.6 6.4 6.4 17.6"/></svg>
+      </button>
+    </div>
+    <p id="scan-say" role="status"></p>
+    <div id="scan-found" class="scan-sheet" hidden>
+      <h2 id="scan-found-name"></h2>
+      <p id="scan-found-note"></p>
+      <div class="actions">
+        <button id="scan-no" class="quiet" type="button">Not this one</button>
+        <button id="scan-yes" class="primary" type="button">Add</button>
+      </div>
+    </div>
+    <form id="scan-name" class="scan-sheet" hidden>
+      <h2>What is it?</h2>
+      <p id="scan-ask-note"></p>
+      <input name="name" aria-label="Item name" required maxlength="120" autocomplete="off" enterkeyhint="go">
+      <div class="actions">
+        <button id="scan-skip" class="quiet" type="button">Skip</button>
+        <button class="primary" type="submit">Add and remember</button>
+      </div>
+    </form>
+  </section>
+  <dialog id="sort-dialog" class="bottom-sheet" tabindex="-1" aria-labelledby="sort-title">
+    <h2 id="sort-title">Sort lists</h2>
+    <div class="settings-group">
+      <button type="button" class="settings-row sort-choice" data-sort="manual"><strong>Manually</strong><span class="tick" aria-hidden="true"></span></button>
+      <button type="button" class="settings-row sort-choice" data-sort="alpha"><strong>Alphabetically</strong><span class="tick" aria-hidden="true"></span></button>
+    </div>
+    <p class="sheet-note">Manual order is the one you set by holding a list and dragging it.</p>
+  </dialog>
+  <dialog id="confirm-dialog" class="bottom-sheet" tabindex="-1" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">Delete this list?</h2>
+    <p id="confirm-detail" class="sheet-note"></p>
+    <div class="actions stacked">
+      <button id="confirm-go" class="danger" type="button">Delete</button>
+      <button class="quiet" type="button" data-close>Cancel</button>
+    </div>
+  </dialog>
+  <dialog id="tidy-dialog" class="bottom-sheet" tabindex="-1" aria-labelledby="tidy-title">
+    <h2 id="tidy-title">Move these?</h2>
+    <p id="tidy-detail" class="sheet-note"></p>
+    <ul id="tidy-moves" class="tidy-moves"></ul>
+    <div class="actions stacked">
+      <button id="tidy-go" type="button" class="go">Move them</button>
+      <button class="quiet" type="button" data-close>Not now</button>
+    </div>
+  </dialog>
+  <dialog id="list-dialog" tabindex="-1" aria-labelledby="new-list-title">
+    <form id="list-form">
+      <h2 id="new-list-title">New list</h2>
+      <label>Store<input name="name" required maxlength="80" autocomplete="off" placeholder="Grocery store"></label>
+      <fieldset id="icon-choice">
+        <legend>Icon</legend>
+        <div class="icon-grid"></div>
+      </fieldset>
+      <label class="sheet-switch">
+        <span><strong>Group items by aisle</strong><small>Produce together, dairy together</small></span>
+        <input type="checkbox" role="switch" name="aisles" checked>
+      </label>
+      <div class="actions"><button class="quiet" type="button" data-close>Cancel</button><button class="primary" type="submit">Create list</button></div>
+    </form>
+  </dialog>
+  <dialog id="rename-dialog" tabindex="-1" aria-labelledby="rename-title">
+    <form id="rename-form">
+      <h2 id="rename-title">Rename list</h2>
+      <label>Store<input name="name" required maxlength="80" autocomplete="off"></label>
+      <fieldset id="rename-icon-choice">
+        <legend>Icon</legend>
+        <div class="icon-grid"></div>
+      </fieldset>
+      <div class="actions"><button class="quiet" type="button" data-close>Cancel</button><button class="primary" type="submit">Save</button></div>
+    </form>
+  </dialog>
+  <dialog id="edit-dialog" tabindex="-1" aria-labelledby="edit-item-title">
+    <form id="edit-form">
+      <h2 id="edit-item-title">Edit item</h2>
+      <label>Item name<input name="name" required maxlength="120" autocomplete="off"></label>
+      <div class="field-row">
+        <label id="item-store-field">Store<select name="listId"></select></label>
+        <label id="category-field">Category<select name="category"></select></label>
+      </div>
+      <div class="field-row">
+        <label>Quantity<input name="quantity" maxlength="20" inputmode="decimal" autocomplete="off" placeholder="2"></label>
+        <label>Package size<input name="packageSize" maxlength="40" autocomplete="off" placeholder="1 gallon"></label>
+      </div>
+      <div class="actions"><button class="quiet" type="button" data-close>Cancel</button><button class="primary" type="submit">Save</button></div>
+    </form>
+  </dialog>
+  <dialog id="restore-dialog" class="bottom-sheet" tabindex="-1" aria-labelledby="restore-title">
+    <h2 id="restore-title">Restore a backup?</h2>
+    <p class="sheet-note" id="restore-detail"></p>
+    <div class="actions stacked"><button id="restore-go" class="danger" type="button">Replace data</button><button class="quiet" type="button" data-close>Cancel</button></div>
+  </dialog>
+  <dialog id="install-dialog" class="bottom-sheet" tabindex="-1" aria-labelledby="install-title">
+    <h2 id="install-title">Install MyList</h2>
+    <p class="sheet-note">On iPhone, open in Safari, tap Share, then Add to Home Screen. Choose Open as Web App if shown.</p>
+    <p class="sheet-note">On Android, open in Chrome and choose Install app or Add to Home screen from the browser menu.</p>
+    <div class="actions stacked"><button class="primary" type="button" data-close>Done</button></div>
+  </dialog>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+/* Follow the phone. The existing palette and all light-mode rules stay put.
+   Scanning keeps the original palette, including its product-name sheets. */
+@media (prefers-color-scheme: dark) {
+  :root:not(.scanning) {
+    color-scheme: dark;
+    --surface: #000000;
+    --ink: #F2F2F7;
+    --paper: #1C1C1E;
+    --quiet: #AEAEB2;
+    --edge: #48484A;
+    --control: #636366;
+    --field: #2C2C2E;
+    --tint: #17334C;
+    --action: #64B5FF;
+    --pressed: #409CFF;
+    --warn: #FF6961;
+    --warn-soft: #FF696133;
+    --toast: #3A3A3C;
+    --shadow-raised: 0 -1px 0 #48484A;
+  }
+
+  html:not(.scanning) .settings-group,
+  html:not(.scanning) .empty {
+    background: var(--paper);
+  }
+
+  html:not(.scanning) #add-item {
+    background: var(--paper);
+  }
+
+  html:not(.scanning) #add-item:not(.not-right) {
+    border-color: var(--edge);
+  }
+
+  html:not(.scanning) dialog {
+    background: #2C2C2EFA;
+    border-color: var(--edge);
+    box-shadow: 0 28px 80px #00000066;
+  }
+
+  html:not(.scanning) dialog::backdrop {
+    background: #00000088;
+  }
+
+  html:not(.scanning) .menu-panel {
+    background: #2C2C2EF5;
+    box-shadow: 0 16px 44px #00000066, 0 0 0 .5px var(--edge);
+  }
+
+  html:not(.scanning) .icon-grid {
+    background: var(--paper);
+  }
+
+  html:not(.scanning) .tile-edit {
+    opacity: .75;
+  }
+
+  /* Surface colours are dark now, so filled actions need their own ink. */
+  html:not(.scanning) .primary,
+  html:not(.scanning) .go,
+  html:not(.scanning) .done-tick,
+  html:not(.scanning) .danger {
+    color: #000000;
+  }
+
+  html:not(.scanning) #undo-bar,
+  html:not(.scanning) #undo-bar button,
+  html:not(.scanning) .feature {
+    color: #FFFFFF;
+  }
+
+  html:not(.scanning) #undo-bar button:focus-visible {
+    outline-color: #FFFFFF;
+  }
+
+  html:not(.scanning) input[role='switch']::before {
+    background: #FFFFFF;
+  }
+}

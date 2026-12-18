@@ -1,2 +1,3 @@
-# mylist
-A mobile-first, private-by-design, offline shopping list PWA.
+# MyList
+
+Local-only shopping list PWA. Archived MyList development snapshot R1.
