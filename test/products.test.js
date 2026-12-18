@@ -72,3 +72,32 @@ test('a misread is never sent anywhere', async () => {
   assert.equal(found, null);
   assert.equal(asked, false);
 });
+
+test('catalog returns a product only for the requested code and requests all product types', async t => {
+  const code = '3017624010701';
+  const mock = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(options.credentials, 'omit');
+    assert.equal(options.referrerPolicy, 'no-referrer');
+    assert.equal(new URL(url).searchParams.get('product_type'), 'all');
+    return Response.json({product:{code,product_name:'Example',product_name_en:'English name'}});
+  });
+  assert.equal((await lookUpBarcode(code, [])).name, 'English name');
+  mock.mock.mockImplementation(async () => Response.json({product:{code:'5000112637922',product_name:'Wrong'}}));
+  await assert.rejects(lookUpBarcode(code, []), /Unexpected product/);
+});
+
+test('HTTP errors, missing items, malformed catalog data and cancellation are distinct', async t => {
+  const code = '3017624010701';
+  const mock = t.mock.method(globalThis, 'fetch', async () => new Response(null,{status:404}));
+  assert.equal(await lookUpBarcode(code, []), null);
+  mock.mock.mockImplementation(async () => new Response(null,{status:429}));
+  await assert.rejects(lookUpBarcode(code, []), /unavailable/);
+  mock.mock.mockImplementation(async () => new Response('invalid'));
+  await assert.rejects(lookUpBarcode(code, []), SyntaxError);
+  mock.mock.mockImplementation(async (_, {signal}) => new Promise((_, reject) =>
+    signal.addEventListener('abort',()=>reject(signal.reason),{once:true})));
+  const user = new AbortController();
+  const pending = lookUpBarcode(code, [], undefined, user.signal);
+  user.abort();
+  await assert.rejects(pending, {name:'AbortError'});
+});

@@ -98,7 +98,9 @@ export function installScanner({ onBarcode, onName, onConfirm }) {
   const frame = document.createElement('canvas');
   const paper = frame.getContext('2d', { willReadFrequently: true });
 
-  let stream;
+  let stream, lookup;
+  let cameraRequest = 0, session = 0, animationFrame;
+  const canScan = () => !screen.hidden && !document.hidden && !asking && !offering;
   let looking = false;
   let asking;
   let lastCode = '';
@@ -113,20 +115,51 @@ export function installScanner({ onBarcode, onName, onConfirm }) {
     say.textContent = message;
   }
 
+  // getUserMedia and video.play are asynchronous. A stream arriving after
+  // a close, another open, or backgrounding must release every track.
   async function startCamera() {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
-      audio: false
-    });
-    view.srcObject = stream;
+    stopCamera();
+    if (!canScan()) return false;
+    const request = cameraRequest;
+    const current = () => request === cameraRequest && canScan();
+    let acquired;
+    try {
+      acquired = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
+        audio: false
+      });
+    } catch (error) {
+      if (current()) tell(error?.name === 'NotAllowedError'
+        ? 'The camera was refused. Allow it and try again.'
+        : 'The camera wouldn’t open.');
+      return false;
+    }
+    if (!current()) {
+      for (const track of acquired.getTracks()) track.stop();
+      return false;
+    }
+    stream = acquired;
+    view.srcObject = acquired;
     try { await view.play(); } catch { /* some phones start it themselves */ }
+    if (!current()) return false;
+    return true;
   }
 
   function stopCamera() {
+    cameraRequest++;
     looking = false;
+    cancelAnimationFrame(animationFrame);
+    animationFrame = undefined;
     for (const track of stream?.getTracks() || []) track.stop();
     stream = undefined;
+    view.pause();
     view.srcObject = null;
+  }
+
+  function beginLooking() {
+    lastCode = '';
+    looking = true;
+    animationFrame = requestAnimationFrame(look);
   }
 
   // Only the middle band of the picture is read, because that is where the
@@ -153,7 +186,7 @@ export function installScanner({ onBarcode, onName, onConfirm }) {
 
   async function look(now) {
     if (!looking) return;
-    requestAnimationFrame(look);
+    animationFrame = requestAnimationFrame(look);
     if (now < nextLookAt) return;
     nextLookAt = now + 110;
 
@@ -167,9 +200,13 @@ export function installScanner({ onBarcode, onName, onConfirm }) {
     lastCodeAt = now;
     beep();
 
-    looking = false;
+    stopCamera();
     tell('Looking that up…');
-    const answer = await onBarcode(code);
+    const request = new AbortController();
+    lookup = request;
+    const answer = await onBarcode(code, request.signal);
+    if (request.signal.aborted) return;
+    lookup = undefined;
     if (answer?.ask) {
       askForName(code, answer.note);
       return;
@@ -201,20 +238,17 @@ export function installScanner({ onBarcode, onName, onConfirm }) {
   }
 
   async function resumeLooking() {
+    if (screen.hidden) return false;
+    lookup?.abort();
+    lookup = undefined;
     asking = undefined;
     offering = undefined;
     nameForm.hidden = true;
     foundSheet.hidden = true;
     screen.classList.remove('is-asking');
-    try {
-      await startCamera();
-    } catch {
-      tell('The camera stopped. Close this and open it again.');
-      return;
-    }
-    lastCode = '';
-    looking = true;
-    requestAnimationFrame(look);
+    if (!(await startCamera())) return false;
+    beginLooking();
+    return true;
   }
 
   nameForm.onsubmit = async event => {
@@ -224,30 +258,31 @@ export function installScanner({ onBarcode, onName, onConfirm }) {
     const code = asking;
     const button = nameForm.querySelector('button[type="submit"]');
     button.disabled = true;
-    const answer = await onName(code, name);
-    button.disabled = false;
-    await resumeLooking();
-    tell(answer?.say || '');
+    const activeSession = session;
+    try {
+      const answer = await onName(code, name);
+      if (session === activeSession && await resumeLooking()) tell(answer?.say || '');
+    } finally {
+      button.disabled = false;
+    }
   };
 
   el('scan-yes').onclick = async () => {
     if (!offering) return;
     const { name, aisle } = offering;
+    const activeSession = session;
     const added = await onConfirm(name, aisle);
-    await resumeLooking();
-    tell(added?.say || '');
+    if (session === activeSession && await resumeLooking()) tell(added?.say || '');
   };
 
   el('scan-no').onclick = async () => {
     if (offering) turnedDown.add(offering.code);
-    await resumeLooking();
-    tell('Point at a barcode');
+    if (await resumeLooking()) tell('Point at a barcode. New codes are checked with Open Food Facts.');
   };
 
   el('scan-skip').onclick = async () => {
     if (asking) turnedDown.add(asking);
-    await resumeLooking();
-    tell('Point at a barcode');
+    if (await resumeLooking()) tell('Point at a barcode. New codes are checked with Open Food Facts.');
   };
 
   el('scan-close').onclick = () => close();
@@ -255,12 +290,23 @@ export function installScanner({ onBarcode, onName, onConfirm }) {
   // Backgrounding the app should put the camera down. Leaving it running
   // behind a home screen is both rude and a waste of battery.
   document.addEventListener('visibilitychange', () => {
-    if (screen.hidden || asking) return;
-    if (document.hidden) stopCamera();
-    else resumeLooking();
+    if (screen.hidden) return;
+    if (document.hidden) {
+      lookup?.abort();
+      lookup = undefined;
+      stopCamera();
+    } else if (!asking && !offering) {
+      resumeLooking();
+    }
   });
 
+  window.addEventListener('pagehide', () => { if (!screen.hidden) close(); });
+
   function close() {
+    session++;
+    if (screen.contains(document.activeElement)) document.activeElement.blur();
+    lookup?.abort();
+    lookup = undefined;
     stopCamera();
     asking = undefined;
     offering = undefined;
@@ -272,9 +318,12 @@ export function installScanner({ onBarcode, onName, onConfirm }) {
     document.documentElement.classList.remove('scanning');
     paintBar(restingColour);
     setBehind(false);
+    el('scan').focus({ preventScroll: true });
   }
 
   async function open(listName) {
+    if (!screen.hidden) close();
+    session++;
     where.textContent = listName || '';
     nameForm.hidden = true;
     foundSheet.hidden = true;
@@ -284,21 +333,12 @@ export function installScanner({ onBarcode, onName, onConfirm }) {
     document.documentElement.classList.add('scanning');
     paintBar('#0B0F14');
     setBehind(true);
-    tell('Point at a barcode');
+    tell('Point at a barcode. New codes are checked with Open Food Facts.');
     lastCode = '';
     // Your tap on the scan button is what lets the phone make a sound at
     // all, so the first beep is got ready here rather than mid shop.
     wakeSound();
-    try {
-      await startCamera();
-    } catch (error) {
-      tell(error?.name === 'NotAllowedError'
-        ? 'The camera was refused. Allow it and try again.'
-        : 'The camera wouldn’t open.');
-      return;
-    }
-    looking = true;
-    requestAnimationFrame(look);
+    if (await startCamera()) beginLooking();
   }
 
   return { open, close, isOpen: () => !screen.hidden };

@@ -84,18 +84,49 @@ export function aisleFromProduct(product) {
 
 // Yours first, always. If you have named this barcode once, that name beats
 // anything a database thinks, because you were holding the thing.
-export async function lookUpBarcode(code, remembered, fetchJson = askTheDatabase) {
+export async function lookUpBarcode(code, remembered, fetchJson = askTheDatabase, signal) {
   if (!looksLikeBarcode(code)) return null;
   const forms = barcodeForms(code);
   const yours = (remembered || []).find(entry => forms.includes(entry.id));
   if (yours?.name) return { name: yours.name, mine: true };
   for (const form of forms) {
-    const product = await fetchJson(form);
+    const product = await fetchJson(form, signal);
     const name = readableName(product);
     if (name) return { name, aisle: aisleFromProduct(product) };
   }
   return null;
 }
 
-// MyList has no external API dependency. Unknown barcodes are named locally.
-async function askTheDatabase() { return null; }
+// The universal read endpoint redirects cosmetics, pet food and other
+// products to the appropriate partner. No camera frames or list data leave.
+async function askTheDatabase(code, signal) {
+  if (globalThis.navigator?.onLine === false) throw new Error('Offline');
+  const stop = new AbortController();
+  const cancel = () => stop.abort();
+  signal?.throwIfAborted();
+  signal?.addEventListener('abort', cancel, { once: true });
+  // Beauty and household matches can require a second HTTPS connection.
+  const timer = setTimeout(cancel, 12000);
+  try {
+    const url = 'https://world.openfoodfacts.org/api/v3/product/' + encodeURIComponent(code)
+      + '?product_type=all&fields=code,product_name,product_name_en,brands,categories_tags,product_type'
+      + '&lc=en&app_name=MyList&app_version=1.0.3';
+    const response = await fetch(url, {
+      signal: stop.signal, credentials: 'omit', referrerPolicy: 'no-referrer'
+    });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error('Product lookup unavailable');
+    const body = await response.json();
+    const item = body?.product;
+    if (body?.result?.id === 'product_not_found') return null;
+    if (!item || canonicalBarcode(String(item.code ?? body.code)) !== canonicalBarcode(code)) {
+      throw new Error('Unexpected product response');
+    }
+    const name = [item.product_name_en, item.product_name].find(v => typeof v === 'string' && v.trim());
+    return { product_name: name, brands: typeof item.brands === 'string' ? item.brands : '',
+      categories_tags: item.categories_tags };
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
+  }
+}

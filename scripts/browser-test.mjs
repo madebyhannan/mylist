@@ -1,13 +1,19 @@
+import { testShopping } from './shopping-test.mjs';
+import { testScanner } from './scan-test.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-const { chromium } = createRequire(import.meta.url)('playwright');
+const { chromium, webkit } = createRequire(import.meta.url)('playwright');
 import { createServer } from 'node:http';
 import { readFile, stat, mkdir } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 const dist = resolve('dist');
 const source = resolve('src');
 const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json','.txt':'text/plain'};
+// Playwright #42775: WebKit offline emulation blocks even service-worker responses.
+// Refuse every request at the origin instead. Keep Chromium fully offline.
+let refuseRequests = false;
 const server = createServer(async (req,res) => {
+  if (refuseRequests) return req.socket.destroy();
   try {
     const url = new URL(req.url,'http://localhost');
     if (!url.pathname.startsWith('/mylist/')) {res.writeHead(404);res.end();return;}
@@ -24,8 +30,8 @@ await new Promise(r => server.listen(0,'127.0.0.1',r));
 const url = 'http://127.0.0.1:' + server.address().port + '/mylist/';
 let browser;
 try {
-  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, headless:true,args:['--no-sandbox'] });
-  console.log('Chromium',browser.version(),'Playwright', (await import('node:module')).createRequire(import.meta.url)('playwright/package.json').version);
+  browser = process.env.WEBKIT ? await webkit.launch() : await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, headless:true,args:['--no-sandbox'] });
+  console.log(process.env.WEBKIT ? 'WebKit' : 'Chromium',browser.version(),'Playwright', (await import('node:module')).createRequire(import.meta.url)('playwright/package.json').version);
   const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,acceptDownloads:true,reducedMotion:'reduce'});
   const page=await context.newPage();
   const errors=[], external=[];
@@ -62,7 +68,8 @@ try {
   await page.emulateMedia({colorScheme:'dark'});await page.waitForFunction(()=>document.querySelector('meta[name=theme-color]').content==='#000000');
   await page.waitForFunction(()=>getComputedStyle(document.querySelector(".tile")).backgroundColor==="rgb(28, 28, 30)");
   await page.screenshot({path:'docs/screenshots/shopping-dark.png',fullPage:true});
-  await context.setOffline(true);await page.reload();await waitVisible('#lists-screen');await open('Weekly groceries');await add('Bananas');
+  if (process.env.WEBKIT) refuseRequests=true; else await context.setOffline(true);
+  await page.reload();await waitVisible('#lists-screen');await open('Weekly groceries');await add('Bananas');
   await click('#shopping-menu-button');await click('#menu-clear-done');await hasText('#remaining','2 of 2 remaining');
   await click('#undo');await hasText('#remaining','2 of 3 remaining');
   await click('#back');await waitVisible('#lists-screen');
@@ -86,7 +93,7 @@ try {
   await page.reload();await waitVisible('#lists-screen');await open('Restored groceries');await hasText('#remaining','2 of 3 remaining');
   console.log('PASS offline reload, offline edits, clear and Undo, general list, search, settings, backup export, reject malformed backup, valid restore and offline persistence');
   // Test independent browser storage and narrow layout, with no inherited fixtures.
-  await context.setOffline(false);
+  if (process.env.WEBKIT) refuseRequests=false; else await context.setOffline(false);
   const isolated=await browser.newContext({viewport:{width:320,height:700},isMobile:true,hasTouch:true,colorScheme:'light',reducedMotion:'reduce'});
   const narrow=await isolated.newPage();await narrow.goto(url);await narrow.locator('#lists-screen').waitFor({state:'visible'});
   assert.match(await narrow.locator('#lists').innerText(),/Create a list/);
@@ -118,17 +125,44 @@ try {
     assert.ok(result.actionsTop>=top && result.actionsBottom<=top+height-5,JSON.stringify(result));
     return result;
   };
+  await kp.setViewportSize({width:375,height:812});
   await kp.locator('#new-list').click();
   await kp.locator('#list-form input[name=name]').fill('Costco');
-  assert.equal((await keyboardBounds('#list-dialog',355,44)).scrollable,true);
+  const checkPicker = async (id, full) => {
+    const geometry = await kp.locator(id).evaluate(sheet => {
+      const rect = s => sheet.querySelector(s).getBoundingClientRect();
+      return {
+        store: getComputedStyle(sheet.querySelector('label')).rowGap,
+        icon: rect('.icon-grid').top - rect('legend').bottom,
+        clearance: rect('.form-fields').bottom - rect('.icon-grid').bottom,
+        targets: [...sheet.querySelectorAll('.icon-pick')].every(b => b.offsetWidth >= 44 && b.offsetHeight >= 44),
+        fits: sheet.scrollWidth <= sheet.clientWidth
+      };
+    });
+    assert.equal(geometry.store, '6px');
+    assert.equal(geometry.icon, 6);
+    assert.ok(geometry.targets && geometry.fits && (!full || geometry.clearance >= -0.1), JSON.stringify(geometry));
+  };
+  for (const [height,top] of [[392,51],[355,44],[320,20],[280,44]]) {
+    const bounds = await keyboardBounds('#list-dialog',height,top);
+    await checkPicker('#list-dialog',height >= 320);
+    assert.equal(bounds.scrollable,height < 355);
+  }
+  await kp.locator('#list-dialog .form-fields').evaluate(f => f.scrollTop = f.scrollHeight);
+  assert.ok(await kp.locator('#list-dialog').evaluate(s =>
+    s.querySelector('.sheet-switch').getBoundingClientRect().bottom <= s.querySelector('.actions').getBoundingClientRect().top));
+  await kp.locator('#list-dialog .form-fields').evaluate(f => f.scrollTop = 0);
+  await keyboardBounds('#list-dialog',392,51);
   await kp.screenshot({path:'docs/screenshots/new-list-keyboard-simulated.png'});
   await kp.locator('#list-dialog .icon-pick').nth(1).click();
   await kp.locator('#list-form input[name=aisles]').uncheck();
   await kp.locator('#list-form button[type=submit]').click();await kp.locator('#item-name').waitFor();
+  await kp.setViewportSize({width:390,height:844});
   await setVisual(844);await kp.waitForFunction(()=>!document.documentElement.classList.contains('sheet-viewport-reduced'));
   await kp.locator('#shopping-menu-button').click();await kp.locator('#rename-list').click();
   await kp.locator('#rename-form input[name=name]').fill('Costco weekend');
   await keyboardBounds('#rename-dialog',355,44);
+  await checkPicker('#rename-dialog',true);
   await kp.locator('#rename-form button[type=submit]').click();await kp.locator('#list-title').filter({hasText:'Costco weekend'}).waitFor();
   await setVisual(844);await kp.locator('#item-name').fill('Milk');await kp.locator('#add-button').click();
   await kp.getByRole('button',{name:'Edit Milk',exact:true}).click();
@@ -161,4 +195,6 @@ try {
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   console.log('PASS no JavaScript errors and zero external network requests');
   await context.close();
+  if (!process.env.WEBKIT) await testScanner(browser, url);
+  await testShopping(browser,url);
 } finally {await browser?.close();await new Promise(r=>server.close(r));}

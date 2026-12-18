@@ -1,3 +1,4 @@
+import { installUpdates } from './updates.js';
 import './style.css';
 import './appearance.js';
 import { connect, validateBackup } from './local-store.js';
@@ -765,7 +766,7 @@ const collections = {
   lists: data => { lists = data; },
   items: data => { items = data; },
   history: data => { history = data; taught = true; },
-  // The barcodes you have named yourself. Small, shared, and always
+  // The barcodes you have named yourself. Stored locally and always
   // trusted ahead of anything a database says.
   barcodes: data => { barcodes = data; }
 };
@@ -808,6 +809,7 @@ installPullRefresh(
   async () => {
     const user = activeSession;
     try {
+      checkForUpdate();
       await store.refresh(Object.keys(collections));
       if (activeSession !== user) return false;
       status('');
@@ -1186,18 +1188,23 @@ nameInput.oninput = () => { sayByTheField(''); renderSuggestions(); };
 el('add-button').onpointerdown = event => event.preventDefault();
 el('add-item').onsubmit = event => { event.preventDefault(); addItem(nameInput.value); };
 
-// Scanning a shelf instead of typing what is on it. A barcode you have named
-// before is used straight away; when
-// unfamiliar codes can be named once and remembered on this device.
+// Look up only codes that have no local name. Keep a failed request
+// distinct from a successful search with no match.
 const scanner = installScanner({
-  onBarcode: async code => {
-    const found = await lookUpBarcode(code, barcodes, async () => null);
-    if (!found) {
-      return { ask: true, note: 'Name this barcode once and MyList will remember it on this device.' };
+  onBarcode: async (code, signal) => {
+    let found;
+    try {
+      found = await lookUpBarcode(code, barcodes, undefined, signal);
+    } catch {
+      return { ask: true, note: navigator.onLine
+        ? 'Product lookup is unavailable. Try again later or name this item.'
+        : 'You’re offline. Try again online or name this item.' };
     }
+    if (!found) return { ask: true, note: 'No product name found. Name it once to remember it on this device.' };
     return {
       name: found.name,
-      note: 'You named this one yourself.'
+      aisle: found.aisle,
+      note: found.mine ? 'You named this one yourself.' : 'From Open Food Facts and partner databases (ODbL).'
     };
   },
   onConfirm: (name, aisle) => addItem(name, { scanned: true, aisle }),
@@ -1576,9 +1583,9 @@ el('restore-go').onclick = async () => {
   } finally { control.disabled = false; }
 };
 el('install-help').onclick = () => openSheet(el('install-dialog'));
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').then(registration => {
-  window.addEventListener('pageshow', () => registration.update().catch(() => {}));
-}).catch(() => {
-  // Online use is still possible; show a real failure instead of promising offline availability.
-  backupMessage('Offline setup did not finish. Reload the app while connected.');
-});
+const checkForUpdate = installUpdates(
+  () => Boolean(document.querySelector('dialog[open]')) || scanner.isOpen()
+    || nameInput.value.trim() !== '' || el('search').value.trim() !== ''
+    || editingLists || updating.size > 0 || Boolean(lastChange),
+  () => backupMessage('Offline setup did not finish. Reload the app while connected.')
+);

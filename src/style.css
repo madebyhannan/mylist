@@ -653,7 +653,7 @@ body:has(#tabs:not([hidden])):has(#undo-bar:not([hidden])) main { padding-bottom
 /* ---- Picking an icon --------------------------------------------------- */
 #icon-choice, #rename-icon-choice { border: 0; margin: 0 0 .7rem; padding: 0; }
 #icon-choice legend, #rename-icon-choice legend {
-  padding: 0; margin-bottom: .45rem; font-size: .9rem; font-weight: 600;
+  padding: 0; margin-bottom: var(--list-label-gap); font-size: .9rem; font-weight: 600;
 }
 .icon-grid {
   /* minmax(0, 1fr) so a longer word cannot widen its own column and leave
@@ -767,4 +767,38 @@ body:has(#edit-bar:not([hidden])) main { padding-bottom: calc(92px + env(safe-ar
 @media (prefers-reduced-motion: reduce) {
   .menu-panel, .bottom-sheet[open], .bottom-sheet.sheet-closing { animation: none; }
   .icon-pick, .tab svg, .pill-button, .pick, .pick::after, .done-tick { transition: none; }
+}
+
+/* Use the same distance from each label's line box to its control. */
+#list-dialog, #rename-dialog { --list-label-gap: 6px; }
+:is(#list-dialog, #rename-dialog) label:not(.sheet-switch) { gap: var(--list-label-gap); }
+
+@media (max-width: 42rem) {
+  /* Keep the icon picker clear of the action row while typing. The fields
+     still scroll for larger text, landscape and short keyboards. */
+  .sheet-viewport-reduced dialog:is(#list-dialog, #rename-dialog).form-sheet[open] {
+    --list-space: clamp(5px, calc((var(--sheet-height) - 328px) / 6), 10px);
+    padding-block: max(6px, var(--list-space));
+  }
+  .sheet-viewport-reduced :is(#list-dialog, #rename-dialog) .form-fields {
+    padding: 0 4px;
+  }
+  .sheet-viewport-reduced :is(#list-dialog, #rename-dialog) h2 {
+    font-size: 1.35rem; line-height: 1.15; margin-bottom: var(--list-space);
+  }
+  .sheet-viewport-reduced :is(#list-dialog, #rename-dialog) label:not(.sheet-switch) {
+    line-height: 1.25; margin-bottom: var(--list-space);
+  }
+  .sheet-viewport-reduced :is(#list-dialog, #rename-dialog) input[name="name"] {
+    min-height: 44px; padding-block: 8px;
+  }
+  .sheet-viewport-reduced :is(#icon-choice, #rename-icon-choice) { margin-bottom: 0; }
+  .sheet-viewport-reduced :is(#icon-choice, #rename-icon-choice) legend { line-height: 1.25; }
+  .sheet-viewport-reduced :is(#icon-choice, #rename-icon-choice) .icon-grid { padding-block: 3px; }
+  .sheet-viewport-reduced :is(#icon-choice, #rename-icon-choice) .icon-pick {
+    min-height: 44px; gap: 2px; padding-block: 2px; line-height: 1.2;
+  }
+  .sheet-viewport-reduced #list-dialog .sheet-switch {
+    min-height: 44px; padding-block: 0; margin-top: var(--list-space);
+  }
 }
